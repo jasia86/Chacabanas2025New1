@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba Gráfico Simple de Pagos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .chart-container { margin: 20px 0; }
+        .btn { padding: 8px 16px; margin: 0 5px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; background: white; }
+        .btn-primary { background: #007bff; color: white; border-color: #007bff; }
+        .btn-outline-primary { color: #007bff; border-color: #007bff; }
+        .btn-outline-secondary { color: #6c757d; border-color: #6c757d; }
+        .info-box { background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .loading { text-align: center; padding: 20px; }
+        .error { color: red; text-align: center; padding: 20px; }
+        .success { color: green; }
+        .d-flex { display: flex; justify-content: space-between; align-items: center; }
+        .row { display: flex; margin: 0 -10px; }
+        .col-md-4 { flex: 0 0 33.333%; padding: 0 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Prueba del Gráfico Simple de Pagos</h1>
+        <p>Este gráfico primero muestra datos de ejemplo, luego intenta cargar datos reales de la API.</p>
+
+        <div class="d-flex">
+            <h5>Gráfico Simple de Pagos</h5>
+            <div>
+                <button class="btn btn-outline-primary" onclick="loadRealData()">Cargar Datos Reales</button>
+                <button class="btn btn-outline-secondary" onclick="loadSampleData()">Reiniciar</button>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div id="chart"></div>
+        </div>
+
+        <div class="info-box">
+            <h6>Información del Gráfico:</h6>
+            <div class="row">
+                <div class="col-md-4">
+                    <strong>Total Pagos:</strong> <span id="total-pagos">$0</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Días con Datos:</strong> <span id="dias-datos">0</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Primeros 5 Días:</strong> <span id="primeros-dias">N/A</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="status"></div>
+    </div>
+
+    <!-- ApexCharts -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+    <script>
+        let chart;
+        let currentData = null;
+
+        // Datos de ejemplo
+        const sampleData = {
+            labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15'],
+            series: [{
+                name: 'Pagos de Prueba',
+                type: 'bar',
+                data: [100, 200, 150, 300, 250, 400, 350, 500, 450, 600, 550, 700, 650, 800, 750]
+            }],
+            totals: { total: 7500 }
+        };
+
+        function initChart() {
+            const options = {
+                chart: {
+                    type: 'bar',
+                    height: 300,
+                    toolbar: { show: false }
+                },
+                plotOptions: {
+                    bar: {
+                        borderRadius: 4,
+                        columnWidth: '60%'
+                    }
+                },
+                colors: ['#0d6efd'],
+                dataLabels: { enabled: false },
+                xaxis: {
+                    categories: [],
+                    title: { text: 'Día del Mes' }
+                },
+                yaxis: {
+                    labels: {
+                        formatter: (value) => `$${value.toLocaleString()}`
+                    },
+                    title: { text: 'Monto Pagado' }
+                },
+                tooltip: {
+                    y: {
+                        formatter: (value) => `$${value.toLocaleString()}`
+                    }
+                },
+                title: {
+                    text: 'Gráfico Simple de Pagos',
+                    align: 'center'
+                },
+                series: []
+            };
+
+            chart = new ApexCharts(document.querySelector("#chart"), options);
+            chart.render();
+        }
+
+        function updateChart(data) {
+            if (!chart) return;
+
+            currentData = data;
+            chart.updateOptions({
+                xaxis: {
+                    categories: data.labels
+                },
+                series: data.series
+            });
+
+            // Actualizar información
+            document.getElementById('total-pagos').textContent = `$${data.totals.total.toLocaleString()}`;
+            document.getElementById('dias-datos').textContent = data.series[0].data.filter(v => v > 0).length;
+            document.getElementById('primeros-dias').textContent = data.series[0].data.slice(0, 5).join(', ');
+        }
+
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="${type}">${message}</div>`;
+            console.log('[Status]', message);
+        }
+
+        function loadSampleData() {
+            updateStatus('Cargando datos de ejemplo...');
+            updateChart(sampleData);
+            updateStatus('Datos de ejemplo cargados correctamente', 'success');
+            console.log('[SimplePaymentChart] Sample data loaded:', sampleData);
+        }
+
+        async function loadRealData() {
+            try {
+                console.log('[loadRealData] Starting to load real data...');
+                updateStatus('Conectando con la API...', 'info');
+
+                const apiUrl = 'http://localhost/Web%20Chacabana%202/api/get_ordenes.php';
+                console.log('[loadRealData] API URL:', apiUrl);
+
+                const response = await fetch(apiUrl);
+                console.log('[loadRealData] Response received:', response);
+                console.log('[loadRealData] Response status:', response.status);
+                console.log('[loadRealData] Response ok:', response.ok);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status} ${response.statusText}`);
+                }
+
+                updateStatus('Procesando respuesta JSON...', 'info');
+                const orders = await response.json();
+                console.log('[loadRealData] Orders received:', orders);
+                console.log('[loadRealData] Orders type:', typeof orders);
+                console.log('[loadRealData] Orders length:', orders ? orders.length : 'null/undefined');
+
+                if (!orders || !Array.isArray(orders)) {
+                    console.error('[loadRealData] Orders is not an array:', orders);
+                    updateStatus('La API no devolvió un array válido', 'error');
+                    return;
+                }
+
+                if (orders.length === 0) {
+                    console.log('[loadRealData] No orders found');
+                    updateStatus('No se encontraron órdenes en la base de datos', 'warning');
+                    return;
+                }
+
+                updateStatus(`Procesando ${orders.length} órdenes...`, 'info');
+                console.log('[loadRealData] Processing orders:', orders);
+
+                // Procesar pagos reales
+                const paymentsByDay = new Array(31).fill(0);
+                let totalPayments = 0;
+                let processedPayments = 0;
+
+                orders.forEach((order, orderIndex) => {
+                    console.log(`[loadRealData] Processing order ${orderIndex + 1}:`, order);
+
+                    const payments = Array.isArray(order.payments) ? order.payments : [];
+                    console.log(`[loadRealData] Order ${order.id} has ${payments.length} payments:`, payments);
+
+                    // Si no hay pagos pero hay initialPayment, agregarlo
+                    if (payments.length === 0 && order.initialPayment) {
+                        payments.push({
+                            date: order.createdAt || order.date || new Date().toISOString(),
+                            amount: order.initialPayment,
+                            status: 'paid'
+                        });
+                        console.log(`[loadRealData] Added initialPayment for order ${order.id}`);
+                    }
+
+                    payments.forEach((payment, paymentIndex) => {
+                        console.log(`[loadRealData] Processing payment ${paymentIndex + 1} of order ${order.id}:`, payment);
+
+                        const amount = Number(payment.amount || payment.amountPaid || payment.paidAmount || payment.monto || 0);
+                        const dateStr = payment.date || payment.createdAt || payment.fecha || payment.paymentDate || '';
+
+                        console.log(`[loadRealData] Payment data - amount: ${amount}, dateStr: '${dateStr}'`);
+
+                        if (amount > 0 && dateStr) {
+                            try {
+                                const date = new Date(dateStr);
+                                console.log(`[loadRealData] Parsed date:`, date);
+                                console.log(`[loadRealData] Date valid:`, !isNaN(date.getTime()));
+
+                                if (!isNaN(date.getTime())) {
+                                    const dayOfMonth = date.getDate() - 1; // 0-based
+                                    console.log(`[loadRealData] Day of month: ${dayOfMonth} (from date: ${date.getDate()})`);
+
+                                    if (dayOfMonth >= 0 && dayOfMonth < 31) {
+                                        paymentsByDay[dayOfMonth] += amount;
+                                        totalPayments += amount;
+                                        processedPayments++;
+                                        console.log(`[loadRealData] ✅ Added $${amount} to day ${date.getDate()} (array index: ${dayOfMonth})`);
+                                    } else {
+                                        console.log(`[loadRealData] ❌ Invalid day: ${dayOfMonth}`);
+                                    }
+                                } else {
+                                    console.log(`[loadRealData] ❌ Invalid date: ${dateStr}`);
+                                }
+                            } catch (e) {
+                                console.log(`[loadRealData] ❌ Error parsing date ${dateStr}:`, e.message);
+                            }
+                        } else {
+                            console.log(`[loadRealData] ❌ Invalid payment data - amount: ${amount}, dateStr: '${dateStr}'`);
+                        }
+                    });
+                });
+
+                console.log('[loadRealData] Final paymentsByDay array:', paymentsByDay);
+                console.log('[loadRealData] Total payments processed:', processedPayments);
+                console.log('[loadRealData] Total amount:', totalPayments);
+
+                const realData = {
+                    labels: Array.from({ length: 31 }, (_, i) => String(i + 1)),
+                    series: [{
+                        name: 'Pagos Reales',
+                        type: 'bar',
+                        data: paymentsByDay.map(v => Math.round(v * 100) / 100)
+                    }],
+                    totals: { total: Math.round(totalPayments * 100) / 100 }
+                };
+
+                console.log('[loadRealData] Final chart data:', realData);
+
+                updateChart(realData);
+                updateStatus(`✅ Datos reales cargados correctamente. ${orders.length} órdenes procesadas, ${processedPayments} pagos válidos.`, 'success');
+
+            } catch (err) {
+                console.error('[loadRealData] Error loading real data:', err);
+                console.error('[loadRealData] Error details:', err.message);
+                console.error('[loadRealData] Error stack:', err.stack);
+                updateStatus(`❌ Error cargando datos reales: ${err.message}`, 'error');
+            }
+        }
+
+        // Inicializar cuando se carga la página
+        window.onload = function() {
+            initChart();
+            loadSampleData();
+        };
+    </script>
+</body>
+</html>

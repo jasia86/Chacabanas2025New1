@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba API get_ordenes.php</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .result { background: #f0f8ff; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007bff; }
+        .error { background: #ffe6e6; border-left-color: #dc3545; }
+        .success { background: #e6ffe6; border-left-color: #28a745; }
+        .warning { background: #fff3cd; border-left-color: #ffc107; }
+        pre { white-space: pre-wrap; word-wrap: break-word; max-height: 300px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 3px; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-success { background: #28a745; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Prueba de API get_ordenes.php</h1>
+        <p>Esta página prueba directamente la API para ver qué está devolviendo.</p>
+
+        <button class="btn-primary" onclick="testAPI()">Probar API get_ordenes.php</button>
+        <button class="btn-secondary" onclick="clearResults()">Limpiar</button>
+        <button class="btn-success" onclick="testCORS()">Probar CORS</button>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function addResult(title, content, type = 'info') {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${type}`;
+            resultDiv.innerHTML = `<h3>${title}</h3><pre>${content}</pre>`;
+            resultsDiv.appendChild(resultDiv);
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        async function testAPI() {
+            try {
+                addResult('Iniciando prueba', 'Conectando a la API...', 'info');
+
+                const startTime = Date.now();
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_ordenes.php');
+                const endTime = Date.now();
+
+                addResult('Respuesta HTTP', `Status: ${response.status}\nTiempo de respuesta: ${endTime - startTime}ms\nHeaders: ${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}`, response.ok ? 'success' : 'error');
+
+                if (!response.ok) {
+                    addResult('Error HTTP', `La API devolvió un error: ${response.status} ${response.statusText}`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                const dataStr = JSON.stringify(data, null, 2);
+
+                addResult('Datos recibidos', `Tipo: ${typeof data}\nLongitud: ${Array.isArray(data) ? data.length : 'N/A'}\nContenido:\n${dataStr}`, 'success');
+
+                // Análisis detallado
+                if (Array.isArray(data)) {
+                    addResult('Análisis de órdenes', `Total de órdenes: ${data.length}`, 'info');
+
+                    if (data.length > 0) {
+                        const sampleOrder = data[0];
+                        addResult('Muestra de orden', `Campos disponibles: ${Object.keys(sampleOrder).join(', ')}\n\nPrimer orden:\n${JSON.stringify(sampleOrder, null, 2)}`, 'info');
+
+                        // Verificar pagos
+                        let totalPayments = 0;
+                        let ordersWithPayments = 0;
+
+                        data.forEach((order, index) => {
+                            const payments = Array.isArray(order.payments) ? order.payments : [];
+                            if (payments.length > 0) {
+                                ordersWithPayments++;
+                                payments.forEach(payment => {
+                                    const amount = Number(payment.amount || payment.amountPaid || payment.paidAmount || payment.monto || 0);
+                                    if (amount > 0) {
+                                        totalPayments++;
+                                    }
+                                });
+                            }
+                        });
+
+                        addResult('Análisis de pagos', `Órdenes con pagos: ${ordersWithPayments}/${data.length}\nTotal de pagos encontrados: ${totalPayments}`, ordersWithPayments > 0 ? 'success' : 'warning');
+                    } else {
+                        addResult('Sin datos', 'La API devolvió un array vacío', 'warning');
+                    }
+                } else {
+                    addResult('Formato inesperado', `La API no devolvió un array. Tipo recibido: ${typeof data}`, 'error');
+                }
+
+            } catch (error) {
+                addResult('Error de conexión', `Error al conectar con la API:\n${error.message}\n\nStack:\n${error.stack}`, 'error');
+            }
+        }
+
+        async function testCORS() {
+            try {
+                addResult('Probando CORS', 'Verificando configuración CORS...', 'info');
+
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_ordenes.php', {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Origin': window.location.origin,
+                        'Access-Control-Request-Method': 'GET'
+                    }
+                });
+
+                addResult('CORS Response', `Status: ${response.status}\nHeaders:\n${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}`, response.ok ? 'success' : 'warning');
+
+            } catch (error) {
+                addResult('CORS Error', `Error en CORS:\n${error.message}`, 'error');
+            }
+        }
+
+        // Auto-ejecutar al cargar
+        window.onload = function() {
+            addResult('Página cargada', `URL actual: ${window.location.href}\nOrigin: ${window.location.origin}\nProbando conexión automática...`, 'info');
+            setTimeout(testAPI, 1000);
+        };
+    </script>
+</body>
+</html>

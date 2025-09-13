@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🧪 Test Facturación - Base de Datos chacabanas2025E</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .result { margin: 15px 0; padding: 15px; border-radius: 5px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; background: #007bff; color: white; }
+        .btn-success { background: #28a745; }
+        .btn-warning { background: #ffc107; color: #212529; }
+        .btn-danger { background: #dc3545; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; max-height: 300px; overflow-y: auto; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .status { display: inline-block; padding: 3px 8px; border-radius: 3px; font-size: 12px; font-weight: bold; }
+        .status-ok { background: #d4edda; color: #155724; }
+        .status-error { background: #f8d7da; color: #721c24; }
+        .status-pending { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test Completo: Facturación en chacabanas2025E</h1>
+        
+        <div class="info">
+            <h3>📋 Tests de Verificación</h3>
+            <p>Esta página verifica que el módulo de facturación esté funcionando correctamente con la base de datos <strong>chacabanas2025E</strong></p>
+        </div>
+
+        <div class="test-section">
+            <h4>🗄️ 1. Verificación de Base de Datos</h4>
+            <button onclick="testDatabase()">Verificar BD</button>
+            <div id="db-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h4>🔧 2. Configuración de Tablas</h4>
+            <button onclick="setupTables()">Configurar Tablas</button>
+            <div id="setup-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h4>📄 3. Test de Creación de Factura</h4>
+            <button class="btn-success" onclick="testCreateInvoice()">Crear Factura Test</button>
+            <button class="btn-warning" onclick="testCreateInvoiceWithPayment()">Crear con Pago</button>
+            <div id="invoice-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h4>📋 4. Verificar Facturas en BD</h4>
+            <button onclick="listInvoices()">Ver Facturas</button>
+            <button class="btn-danger" onclick="cleanTestData()">Limpiar Tests</button>
+            <div id="list-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h4>🔗 5. Enlaces Directos</h4>
+            <p>
+                <button onclick="openInvoiceModule()">📄 Abrir Módulo React</button>
+                <button onclick="openDirectTest()">🧪 Test Directo</button>
+                <button onclick="openInvoicesList()">📋 Lista de Facturas</button>
+            </p>
+        </div>
+
+        <div id="status-summary" class="test-section" style="display: none;">
+            <h4>📊 Resumen de Status</h4>
+            <div id="summary-content"></div>
+        </div>
+    </div>
+
+    <script>
+        let testResults = {};
+
+        async function testDatabase() {
+            const resultDiv = document.getElementById('db-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Verificando base de datos...</div>';
+            
+            try {
+                const response = await fetch('/api/verify_tables_simple.php');
+                const data = await response.json();
+                
+                let html = '';
+                if (data.success) {
+                    html += '<div class="success">✅ Conexión a chacabanas2025E exitosa</div>';
+                    html += `<p><strong>Facturas tabla:</strong> <span class="status ${data.facturas_exists ? 'status-ok' : 'status-error'}">${data.facturas_exists ? 'EXISTS' : 'MISSING'}</span></p>`;
+                    html += `<p><strong>Factura líneas:</strong> <span class="status ${data.factura_lineas_exists ? 'status-ok' : 'status-error'}">${data.factura_lineas_exists ? 'EXISTS' : 'MISSING'}</span></p>`;
+                    html += `<p><strong>Factura pagos:</strong> <span class="status ${data.factura_pagos_exists ? 'status-ok' : 'status-error'}">${data.factura_pagos_exists ? 'EXISTS' : 'MISSING'}</span></p>`;
+                    
+                    if (data.facturas_columns) {
+                        html += '<details><summary>Ver columnas de facturas</summary>';
+                        html += '<pre>' + JSON.stringify(data.facturas_columns, null, 2) + '</pre>';
+                        html += '</details>';
+                    }
+                    
+                    testResults.database = true;
+                } else {
+                    html += `<div class="error">❌ Error: ${data.error}</div>`;
+                    testResults.database = false;
+                }
+                
+                resultDiv.innerHTML = html;
+                updateSummary();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error de conexión: ${error.message}</div>`;
+                testResults.database = false;
+                updateSummary();
+            }
+        }
+
+        async function setupTables() {
+            const resultDiv = document.getElementById('setup-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Configurando tablas...</div>';
+            
+            try {
+                const response = await fetch('/api/setup_invoice_tables.php');
+                const data = await response.json();
+                
+                let html = '';
+                if (data.success) {
+                    html += '<div class="success">✅ Configuración completada</div>';
+                    html += `<p><strong>Base de datos:</strong> ${data.database}</p>`;
+                    
+                    if (data.actions && data.actions.length > 0) {
+                        html += '<p><strong>Acciones realizadas:</strong></p><ul>';
+                        data.actions.forEach(action => {
+                            html += `<li>${action}</li>`;
+                        });
+                        html += '</ul>';
+                    }
+                    
+                    if (data.related_tables) {
+                        html += '<p><strong>Tablas relacionadas:</strong> ' + data.related_tables.join(', ') + '</p>';
+                    }
+                    
+                    if (data.test_insert_success) {
+                        html += '<p><span class="status status-ok">TEST OK</span> Inserción de prueba exitosa</p>';
+                    }
+                    
+                    testResults.setup = true;
+                } else {
+                    html += `<div class="error">❌ Error en configuración: ${data.error}</div>`;
+                    testResults.setup = false;
+                }
+                
+                resultDiv.innerHTML = html;
+                updateSummary();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                testResults.setup = false;
+                updateSummary();
+            }
+        }
+
+        async function testCreateInvoice() {
+            const resultDiv = document.getElementById('invoice-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Creando factura de prueba...</div>';
+            
+            try {
+                const testData = {
+                    numero_factura: 'TEST-DB-' + Date.now(),
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    cliente_nombre: 'Cliente Test BD',
+                    cliente_email: 'test@chacabanas.com',
+                    cliente_telefono: '809-555-0123',
+                    cliente_direccion: 'Av. Test #123, Santo Domingo',
+                    metodo_pago: 'Efectivo',
+                    apply_itbis: true,
+                    nota: 'Factura de prueba para verificar BD chacabanas2025E',
+                    terminos: 'Términos de prueba',
+                    items: [
+                        {
+                            product: 'Producto Test 1',
+                            description: 'Descripción del producto test',
+                            qty: 2,
+                            price: 150.00
+                        },
+                        {
+                            product: 'Producto Test 2',
+                            description: 'Segundo producto de prueba',
+                            qty: 1,
+                            price: 200.00
+                        }
+                    ]
+                };
+
+                const response = await fetch('/api/simple_create_invoice.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+
+                const result = await response.json();
+                
+                let html = '';
+                if (response.ok && result.success) {
+                    html += '<div class="success">✅ Factura creada exitosamente en BD</div>';
+                    html += `<p><strong>ID en BD:</strong> ${result.data.id}</p>`;
+                    html += `<p><strong>Número:</strong> ${result.data.numero_factura}</p>`;
+                    html += `<p><strong>Total:</strong> $${result.data.total}</p>`;
+                    html += `<p><strong>Estado:</strong> ${result.data.estado}</p>`;
+                    html += '<details><summary>Ver respuesta completa</summary>';
+                    html += '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                    html += '</details>';
+                    
+                    testResults.invoice = true;
+                } else {
+                    html += `<div class="error">❌ Error: ${result.error}</div>`;
+                    html += '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                    testResults.invoice = false;
+                }
+                
+                resultDiv.innerHTML = html;
+                updateSummary();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                testResults.invoice = false;
+                updateSummary();
+            }
+        }
+
+        async function testCreateInvoiceWithPayment() {
+            const resultDiv = document.getElementById('invoice-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Creando factura con pago...</div>';
+            
+            try {
+                const testData = {
+                    numero_factura: 'TEST-PAY-' + Date.now(),
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    cliente_nombre: 'Cliente Test con Pago',
+                    cliente_email: 'testpago@chacabanas.com',
+                    metodo_pago: 'Transferencia',
+                    apply_itbis: true,
+                    pago_inmediato: true,
+                    monto_pago: 118.00,
+                    metodo_pago_pago: 'Transferencia',
+                    nota: 'Factura test con pago inmediato',
+                    items: [
+                        {
+                            product: 'Servicio Test',
+                            description: 'Servicio de prueba con pago',
+                            qty: 1,
+                            price: 100.00
+                        }
+                    ]
+                };
+
+                const response = await fetch('/api/simple_create_invoice.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+
+                const result = await response.json();
+                
+                let html = '';
+                if (response.ok && result.success) {
+                    html += '<div class="success">✅ Factura con pago creada exitosamente</div>';
+                    html += `<p><strong>ID:</strong> ${result.data.id}</p>`;
+                    html += `<p><strong>Total:</strong> $${result.data.total}</p>`;
+                    html += `<p><strong>Estado:</strong> ${result.data.estado}</p>`;
+                    html += '<details><summary>Ver respuesta completa</summary>';
+                    html += '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                    html += '</details>';
+                    
+                    testResults.invoiceWithPayment = true;
+                } else {
+                    html += `<div class="error">❌ Error: ${result.error}</div>`;
+                    testResults.invoiceWithPayment = false;
+                }
+                
+                resultDiv.innerHTML = html;
+                updateSummary();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                testResults.invoiceWithPayment = false;
+                updateSummary();
+            }
+        }
+
+        async function listInvoices() {
+            const resultDiv = document.getElementById('list-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Consultando facturas en BD...</div>';
+            
+            try {
+                const response = await fetch('/api/get_facturas.php');
+                const data = await response.json();
+                
+                let html = '';
+                if (response.ok) {
+                    if (data.length > 0) {
+                        html += `<div class="success">✅ Encontradas ${data.length} facturas en BD</div>`;
+                        html += '<table style="width: 100%; border-collapse: collapse; margin-top: 10px;">';
+                        html += '<tr style="background: #f8f9fa;"><th style="padding: 8px; border: 1px solid #ddd;">ID</th><th style="padding: 8px; border: 1px solid #ddd;">Número</th><th style="padding: 8px; border: 1px solid #ddd;">Cliente</th><th style="padding: 8px; border: 1px solid #ddd;">Total</th><th style="padding: 8px; border: 1px solid #ddd;">Estado</th></tr>';
+                        
+                        data.slice(0, 10).forEach(factura => {
+                            html += '<tr>';
+                            html += `<td style="padding: 8px; border: 1px solid #ddd;">${factura.id}</td>`;
+                            html += `<td style="padding: 8px; border: 1px solid #ddd;">${factura.numero_factura}</td>`;
+                            html += `<td style="padding: 8px; border: 1px solid #ddd;">${factura.cliente_nombre || 'N/A'}</td>`;
+                            html += `<td style="padding: 8px; border: 1px solid #ddd;">$${factura.total}</td>`;
+                            html += `<td style="padding: 8px; border: 1px solid #ddd;">${factura.estado}</td>`;
+                            html += '</tr>';
+                        });
+                        html += '</table>';
+                        
+                        if (data.length > 10) {
+                            html += `<p><em>Mostrando primeras 10 de ${data.length} facturas</em></p>`;
+                        }
+                        
+                        testResults.list = true;
+                    } else {
+                        html += '<div class="warning">⚠️ No se encontraron facturas en la BD</div>';
+                        testResults.list = false;
+                    }
+                } else {
+                    html += '<div class="error">❌ Error consultando facturas</div>';
+                    testResults.list = false;
+                }
+                
+                resultDiv.innerHTML = html;
+                updateSummary();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                testResults.list = false;
+                updateSummary();
+            }
+        }
+
+        async function cleanTestData() {
+            if (!confirm('¿Estás seguro de que quieres eliminar las facturas de prueba?')) {
+                return;
+            }
+            
+            const resultDiv = document.getElementById('list-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Limpiando datos de prueba...</div>';
+            
+            try {
+                // Esto requeriría un endpoint específico para limpiar
+                const response = await fetch('/api/cleanup_test_invoices.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ pattern: 'TEST-%' })
+                });
+
+                if (response.ok) {
+                    resultDiv.innerHTML = '<div class="success">✅ Datos de prueba eliminados</div>';
+                } else {
+                    resultDiv.innerHTML = '<div class="warning">⚠️ Endpoint de limpieza no disponible</div>';
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        function updateSummary() {
+            const summaryDiv = document.getElementById('status-summary');
+            const contentDiv = document.getElementById('summary-content');
+            
+            let html = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">';
+            
+            Object.entries(testResults).forEach(([test, status]) => {
+                const statusClass = status ? 'status-ok' : 'status-error';
+                const statusText = status ? 'PASSED' : 'FAILED';
+                html += `<div><strong>${test}:</strong> <span class="status ${statusClass}">${statusText}</span></div>`;
+            });
+            
+            html += '</div>';
+            contentDiv.innerHTML = html;
+            summaryDiv.style.display = 'block';
+        }
+
+        function openInvoiceModule() {
+            window.open('http://localhost:5182/invoices/create-simple', '_blank');
+        }
+
+        function openDirectTest() {
+            window.open('http://localhost:5182/test_simple_invoice.html', '_blank');
+        }
+
+        function openInvoicesList() {
+            window.open('http://localhost:5182/invoices/list', '_blank');
+        }
+
+        // Auto-ejecutar test de BD al cargar
+        window.addEventListener('load', () => {
+            setTimeout(testDatabase, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba PaymentRecordChart - Datos Reales</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        pre { background: #f5f5f5; padding: 10px; border-radius: 4px; overflow-x: auto; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Prueba PaymentRecordChart - Datos Reales</h1>
+
+        <div class="test-section">
+            <h2>1. Verificar API de Órdenes</h2>
+            <button onclick="testAPI()">Probar API get_ordenes.php</button>
+            <div id="api-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>2. Verificar Estructura de Datos</h2>
+            <button onclick="testDataStructure()">Analizar Estructura de Datos</button>
+            <div id="data-structure-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>3. Simular Procesamiento del Chart</h2>
+            <button onclick="simulateChartProcessing()">Simular Procesamiento</button>
+            <div id="chart-simulation-result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>4. Ver Consola del Navegador</h2>
+            <p class="info">Abre la consola del navegador (F12) para ver los logs detallados del PaymentRecordChart</p>
+            <button onclick="openConsoleInstructions()">Instrucciones para Consola</button>
+        </div>
+    </div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('api-result');
+            resultDiv.innerHTML = '<div class="info">Cargando...</div>';
+
+            try {
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_ordenes.php');
+
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ API funcionando correctamente</div>
+                        <p><strong>Órdenes encontradas:</strong> ${data.length}</p>
+                        <details>
+                            <summary>Ver datos crudos (primeros 2 registros)</summary>
+                            <pre>${JSON.stringify(data.slice(0, 2), null, 2)}</pre>
+                        </details>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Error en API: ${response.status} ${response.statusText}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error de conexión: ${error.message}</div>`;
+            }
+        }
+
+        async function testDataStructure() {
+            const resultDiv = document.getElementById('data-structure-result');
+            resultDiv.innerHTML = '<div class="info">Analizando...</div>';
+
+            try {
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_ordenes.php');
+
+                if (response.ok) {
+                    const orders = await response.json();
+                    let analysis = '<div class="success">✅ Análisis completado</div>';
+
+                    // Analizar estructura
+                    const structure = {
+                        totalOrders: orders.length,
+                        ordersWithPayments: orders.filter(o => o.payments && o.payments.length > 0).length,
+                        ordersWithInitialPayment: orders.filter(o => o.initialPayment).length,
+                        totalPayments: orders.reduce((sum, o) => sum + (o.payments ? o.payments.length : 0), 0)
+                    };
+
+                    analysis += `<p><strong>Estructura general:</strong></p>`;
+                    analysis += `<ul>`;
+                    analysis += `<li>Total de órdenes: ${structure.totalOrders}</li>`;
+                    analysis += `<li>Órdenes con pagos registrados: ${structure.ordersWithPayments}</li>`;
+                    analysis += `<li>Órdenes con pago inicial: ${structure.ordersWithInitialPayment}</li>`;
+                    analysis += `<li>Total de pagos: ${structure.totalPayments}</li>`;
+                    analysis += `</ul>`;
+
+                    // Analizar campos de fecha en pagos
+                    if (orders.length > 0) {
+                        const sampleOrder = orders.find(o => o.payments && o.payments.length > 0);
+                        if (sampleOrder) {
+                            analysis += `<p><strong>Campos de fecha encontrados en pagos:</strong></p>`;
+                            analysis += `<ul>`;
+                            const payment = sampleOrder.payments[0];
+                            if (payment.date) analysis += `<li>date: ${payment.date}</li>`;
+                            if (payment.paymentDate) analysis += `<li>paymentDate: ${payment.paymentDate}</li>`;
+                            if (payment.createdAt) analysis += `<li>createdAt: ${payment.createdAt}</li>`;
+                            if (payment.fecha) analysis += `<li>fecha: ${payment.fecha}</li>`;
+                            analysis += `</ul>`;
+                        }
+                    }
+
+                    resultDiv.innerHTML = analysis;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Error al obtener datos</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        async function simulateChartProcessing() {
+            const resultDiv = document.getElementById('chart-simulation-result');
+            resultDiv.innerHTML = '<div class="info">Simulando procesamiento...</div>';
+
+            try {
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_ordenes.php');
+
+                if (response.ok) {
+                    const orders = await response.json();
+
+                    // Simular el procesamiento del chart
+                    const paymentsFromOrders = [];
+                    orders.forEach(ord => {
+                        const paymentsArray = Array.isArray(ord.payments) ? ord.payments : [];
+                        if (!paymentsArray.length && ord.initialPayment) {
+                            paymentsArray.push({
+                                id: 'initial',
+                                paymentDate: ord.createdAt || ord.date || new Date().toISOString(),
+                                amount: ord.initialPayment,
+                                status: 'paid'
+                            });
+                        }
+                        paymentsArray.forEach(p => {
+                            const rawDate = p.date || p.createdAt || p.fecha || p.paymentDate || '';
+                            const amountNumber = Number(p.amount || p.amountPaid || p.paidAmount || p.monto || 0);
+                            if (amountNumber > 0) {
+                                paymentsFromOrders.push({
+                                    paymentDate: rawDate,
+                                    amount: amountNumber,
+                                    status: p.status || p.state || '',
+                                    orderId: ord.id,
+                                    orderCode: ord.orderCode || ord.orderNumber
+                                });
+                            }
+                        });
+                    });
+
+                    // Simular creación de datos diarios
+                    const dailyData = new Array(31).fill(0);
+                    let processedPayments = 0;
+                    let validDates = 0;
+
+                    paymentsFromOrders.forEach(p => {
+                        if (p.paymentDate && p.amount > 0) {
+                            processedPayments++;
+                            const d = parseDate(p.paymentDate);
+                            if (d && !isNaN(d.getTime())) {
+                                validDates++;
+                                const dayOfMonth = d.getDate() - 1;
+                                if (dayOfMonth >= 0 && dayOfMonth < 31) {
+                                    dailyData[dayOfMonth] += p.amount;
+                                }
+                            }
+                        }
+                    });
+
+                    const totalAmount = dailyData.reduce((a, b) => a + b, 0);
+                    const daysWithPayments = dailyData.filter(v => v > 0).length;
+
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ Simulación completada</div>
+                        <p><strong>Resultados:</strong></p>
+                        <ul>
+                            <li>Pagos procesados: ${processedPayments}</li>
+                            <li>Fechas válidas: ${validDates}</li>
+                            <li>Días con pagos: ${daysWithPayments}</li>
+                            <li>Monto total: $${totalAmount.toFixed(2)}</li>
+                        </ul>
+                        <details>
+                            <summary>Ver distribución por día</summary>
+                            <pre>${dailyData.map((amount, index) => `Día ${index + 1}: $${amount.toFixed(2)}`).join('\n')}</pre>
+                        </details>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Error al obtener datos</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        function parseDate(dateStr) {
+            if (!dateStr) return null;
+
+            // Intentar diferentes formatos
+            const formats = [
+                // YYYY-MM-DD HH:MM:SS
+                () => new Date(dateStr),
+                // DD/MM/YYYY
+                () => {
+                    const parts = dateStr.split('/');
+                    if (parts.length === 3) {
+                        return new Date(parts[2], parts[1] - 1, parts[0]);
+                    }
+                    return null;
+                },
+                // MM/DD/YYYY
+                () => {
+                    const parts = dateStr.split('/');
+                    if (parts.length === 3) {
+                        return new Date(parts[2], parts[0] - 1, parts[1]);
+                    }
+                    return null;
+                }
+            ];
+
+            for (const formatFn of formats) {
+                try {
+                    const date = formatFn();
+                    if (date && !isNaN(date.getTime())) {
+                        return date;
+                    }
+                } catch (e) {
+                    continue;
+                }
+            }
+
+            return null;
+        }
+
+        function openConsoleInstructions() {
+            alert('Para ver los logs detallados:\n\n1. Presiona F12 para abrir las herramientas de desarrollo\n2. Ve a la pestaña "Console"\n3. Busca mensajes que empiecen con "[PaymentRecordChart]"\n\nLos logs mostrarán:\n- Carga de datos reales\n- Procesamiento de pagos\n- Fechas parseadas\n- Errores si los hay');
+        }
+
+        // Auto-ejecutar algunas pruebas al cargar
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testAPI();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

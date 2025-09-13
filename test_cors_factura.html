@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba CORS - Crear Factura</title>
+</head>
+<body>
+    <h1>Prueba de CORS para Crear Factura</h1>
+    <button id="testButton">Probar Crear Factura</button>
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('testButton').addEventListener('click', async () => {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Probando...';
+
+            try {
+                const testData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    numero_factura: 'TEST-' + Date.now(),
+                    cliente_id: null,
+                    nota: 'Prueba de CORS',
+                    terminos: 'Pago inmediato',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Producto de Prueba',
+                        description: 'Descripción de prueba',
+                        qty: 1,
+                        precio_unitario: 100.00
+                    }]
+                };
+
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData),
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    resultDiv.innerHTML = '<p style="color: green;">✅ Éxito: ' + JSON.stringify(result, null, 2) + '</p>';
+                } else {
+                    resultDiv.innerHTML = '<p style="color: red;">❌ Error: ' + JSON.stringify(result, null, 2) + '</p>';
+                }
+
+                // Mostrar headers de respuesta
+                resultDiv.innerHTML += '<h3>Headers de Respuesta:</h3>';
+                for (let [key, value] of response.headers.entries()) {
+                    resultDiv.innerHTML += `<p><strong>${key}:</strong> ${value}</p>`;
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = '<p style="color: red;">❌ Error de red: ' + error.message + '</p>';
+            }
+        });
+    </script>
+</body>
+</html>

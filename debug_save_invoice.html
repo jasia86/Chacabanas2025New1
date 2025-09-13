@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Botón Guardar Factura</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        .result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background-color: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 3px; }
+        button:hover { background: #0056b3; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; white-space: pre-wrap; }
+        input, textarea { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 3px; }
+        .form-group { margin: 10px 0; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Debug - Botón Guardar Factura</h1>
+    <p>Esta página simula exactamente el proceso de guardar una factura para identificar el problema.</p>
+
+    <div class="test-section">
+        <h2>📝 Simulación de Factura</h2>
+        
+        <div class="form-group">
+            <label>Número de Factura:</label>
+            <input type="text" id="numero_factura" value="FC-123456">
+        </div>
+        
+        <div class="form-group">
+            <label>Cliente ID (opcional):</label>
+            <input type="number" id="cliente_id" value="" placeholder="Dejar vacío si no hay cliente específico">
+        </div>
+        
+        <div class="form-group">
+            <label>Orden ID (opcional):</label>
+            <input type="number" id="orden_id" value="" placeholder="ID de orden si viene de una orden">
+        </div>
+        
+        <div class="form-group">
+            <label>Código de Orden (opcional):</label>
+            <input type="text" id="orden_code" value="" placeholder="Ej: OR-00006">
+        </div>
+        
+        <div class="form-group">
+            <label>Nota:</label>
+            <textarea id="nota" placeholder="Nota de la factura">Factura de prueba para debug</textarea>
+        </div>
+        
+        <div class="form-group">
+            <label>Método de Pago:</label>
+            <select id="metodo_pago">
+                <option value="efectivo">Efectivo</option>
+                <option value="transferencia">Transferencia</option>
+                <option value="tarjeta">Tarjeta</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Productos (separar por comas):</label>
+            <input type="text" id="productos" value="Producto 1, Producto 2" placeholder="Nombres de productos">
+        </div>
+        
+        <div class="form-group">
+            <label>Cantidades (separar por comas):</label>
+            <input type="text" id="cantidades" value="2, 1" placeholder="Cantidades correspondientes">
+        </div>
+        
+        <div class="form-group">
+            <label>Precios (separar por comas):</label>
+            <input type="text" id="precios" value="500, 300" placeholder="Precios unitarios">
+        </div>
+        
+        <button id="testSaveInvoice">🚀 Probar Guardar Factura</button>
+        <button id="clearResults">🗑️ Limpiar Resultados</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        const API_URL = 'http://localhost/Web%20Chacabana%202/api/create_factura.php';
+
+        function showResult(type, title, content) {
+            const resultsDiv = document.getElementById('results');
+            const timestamp = new Date().toLocaleTimeString();
+            resultsDiv.innerHTML += `
+                <div class="result ${type}">
+                    <h3>${title} - ${timestamp}</h3>
+                    <pre>${typeof content === 'string' ? content : JSON.stringify(content, null, 2)}</pre>
+                </div>
+            `;
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        document.getElementById('clearResults').addEventListener('click', clearResults);
+
+        document.getElementById('testSaveInvoice').addEventListener('click', async () => {
+            clearResults();
+            showResult('info', '🔄 Iniciando prueba', 'Preparando datos de factura...');
+
+            try {
+                // Obtener datos del formulario
+                const numeroFactura = document.getElementById('numero_factura').value;
+                const clienteId = document.getElementById('cliente_id').value;
+                const ordenId = document.getElementById('orden_id').value;
+                const ordenCode = document.getElementById('orden_code').value;
+                const nota = document.getElementById('nota').value;
+                const metodoPago = document.getElementById('metodo_pago').value;
+                
+                const productos = document.getElementById('productos').value.split(',').map(p => p.trim());
+                const cantidades = document.getElementById('cantidades').value.split(',').map(c => parseInt(c.trim()) || 1);
+                const precios = document.getElementById('precios').value.split(',').map(p => parseFloat(p.trim()) || 0);
+
+                // Crear líneas de productos
+                const lineas = productos.map((producto, index) => ({
+                    product: producto,
+                    description: `Descripción de ${producto}`,
+                    qty: cantidades[index] || 1,
+                    precio_unitario: precios[index] || 0,
+                    subtotal: (cantidades[index] || 1) * (precios[index] || 0)
+                }));
+
+                // Preparar datos de factura exactamente como lo hace el frontend
+                const invoiceData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    fecha_vencimiento: null,
+                    numero_factura: numeroFactura,
+                    ncf: null,
+                    cliente_id: clienteId ? parseInt(clienteId) : null,
+                    orden_id: ordenId ? parseInt(ordenId) : null,
+                    orden_code: ordenCode || null,
+                    nota: nota,
+                    terminos: 'Términos de pago estándar',
+                    metodo_pago: metodoPago,
+                    registrado_pago: 0,
+                    lineas: lineas,
+                    pago_registrado: null
+                };
+
+                showResult('info', '📋 Datos preparados', invoiceData);
+
+                // Hacer la solicitud
+                showResult('info', '🌐 Enviando solicitud', `POST a ${API_URL}`);
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(invoiceData),
+                });
+
+                showResult('info', '📡 Respuesta recibida', {
+                    status: response.status,
+                    statusText: response.statusText,
+                    ok: response.ok,
+                    headers: Object.fromEntries(response.headers.entries())
+                });
+
+                // Procesar respuesta
+                if (response.ok) {
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        showResult('success', '✅ ÉXITO - Factura Guardada', {
+                            message: 'La factura se guardó correctamente',
+                            facturaId: result.id,
+                            response: result
+                        });
+                    } else {
+                        showResult('error', '❌ Error en Respuesta', {
+                            message: 'La API respondió con error',
+                            error: result.error,
+                            debug: result.debug,
+                            response: result
+                        });
+                    }
+                } else {
+                    // Intentar leer respuesta de error
+                    try {
+                        const errorResult = await response.json();
+                        showResult('error', '❌ Error HTTP', {
+                            status: response.status,
+                            statusText: response.statusText,
+                            error: errorResult
+                        });
+                    } catch (e) {
+                        const textResult = await response.text();
+                        showResult('error', '❌ Error HTTP (texto)', {
+                            status: response.status,
+                            statusText: response.statusText,
+                            responseText: textResult
+                        });
+                    }
+                }
+
+            } catch (error) {
+                showResult('error', '❌ Error de Conexión', {
+                    message: 'Error al hacer la solicitud',
+                    error: error.message,
+                    stack: error.stack
+                });
+
+                // Verificar si es un error CORS
+                if (error.message.includes('CORS') || error.message.includes('fetch')) {
+                    showResult('error', '🚫 Posible Error CORS', {
+                        message: 'Este parece ser un error CORS. Verificar configuración del servidor.',
+                        suggestion: 'Revisar headers en create_factura.php'
+                    });
+                }
+            }
+        });
+
+        // Auto-cargar datos si hay parámetros en la URL
+        window.addEventListener('load', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('auto') === 'true') {
+                document.getElementById('testSaveInvoice').click();
+            }
+        });
+    </script>
+</body>
+</html>

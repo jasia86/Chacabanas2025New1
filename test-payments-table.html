@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificar Tabla de Pagos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .result { background: #f0f8ff; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007bff; }
+        .error { background: #ffe6e6; border-left-color: #dc3545; }
+        .success { background: #e6ffe6; border-left-color: #28a745; }
+        .warning { background: #fff3cd; border-left-color: #ffc107; }
+        pre { white-space: pre-wrap; word-wrap: break-word; max-height: 400px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 3px; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; cursor: pointer; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Verificación de Tabla de Pagos</h1>
+        <p>Esta página verifica si existe la tabla orden_pagos y qué datos contiene.</p>
+
+        <button class="btn-primary" onclick="checkTable()">Verificar Tabla</button>
+        <button class="btn-secondary" onclick="clearResults()">Limpiar</button>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function addResult(title, content, type = 'info') {
+            const resultsDiv = document.getElementById('results');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = `result ${type}`;
+            resultDiv.innerHTML = `<h3>${title}</h3><pre>${content}</pre>`;
+            resultsDiv.appendChild(resultDiv);
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        async function checkTable() {
+            try {
+                addResult('Verificando tabla', 'Conectando a la base de datos...', 'info');
+
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/check_payments_table.php');
+                const data = await response.json();
+
+                if (data.error) {
+                    addResult('Error de conexión', data.error, 'error');
+                    return;
+                }
+
+                addResult('Base de datos', `Conectado a: ${data.database}`, 'success');
+
+                if (data.table_exists) {
+                    addResult('Tabla orden_pagos', '✅ La tabla existe', 'success');
+
+                    addResult('Estructura de la tabla', `Columnas:\n${JSON.stringify(data.columns, null, 2)}`, 'info');
+
+                    addResult('Estadísticas', `Total de pagos: ${data.total_payments}\nTotal de órdenes: ${data.total_orders}`, data.total_payments > 0 ? 'success' : 'warning');
+
+                    if (data.sample_payments && data.sample_payments.length > 0) {
+                        addResult('Muestra de pagos', `Primeros ${data.sample_payments.length} pagos:\n${JSON.stringify(data.sample_payments, null, 2)}`, 'info');
+                    } else {
+                        addResult('Sin datos de pagos', 'La tabla orden_pagos está vacía', 'warning');
+                    }
+                } else {
+                    addResult('Tabla orden_pagos', '❌ La tabla NO existe', 'error');
+
+                    if (data.similar_tables && data.similar_tables.length > 0) {
+                        addResult('Tablas similares encontradas', `Tablas con 'pago':\n${JSON.stringify(data.similar_tables, null, 2)}`, 'warning');
+                    }
+
+                    if (data.order_tables && data.order_tables.length > 0) {
+                        addResult('Tablas de órdenes', `Tablas con 'orden':\n${JSON.stringify(data.order_tables, null, 2)}`, 'info');
+                    }
+                }
+
+            } catch (error) {
+                addResult('Error', `Error al verificar tabla:\n${error.message}`, 'error');
+            }
+        }
+
+        // Auto-ejecutar al cargar
+        window.onload = function() {
+            setTimeout(checkTable, 500);
+        };
+    </script>
+</body>
+</html>

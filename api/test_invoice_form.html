@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba de Creación de Facturas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .items { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Prueba de Creación de Facturas</h1>
+        <p>Esta página te permite probar la creación de facturas directamente para verificar si el problema está en el frontend o en la API.</p>
+
+        <form id="invoiceForm">
+            <div class="form-group">
+                <label for="numero_factura">Número de Factura:</label>
+                <input type="text" id="numero_factura" value="TEST-<?php echo time(); ?>" required>
+            </div>
+
+            <div class="form-group">
+                <label for="cliente_id">ID del Cliente:</label>
+                <input type="number" id="cliente_id" value="1" required>
+            </div>
+
+            <div class="form-group">
+                <label for="fecha_emision">Fecha de Emisión:</label>
+                <input type="date" id="fecha_emision" value="<?php echo date('Y-m-d'); ?>" required>
+            </div>
+
+            <div class="form-group">
+                <label for="metodo_pago">Método de Pago:</label>
+                <select id="metodo_pago">
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Transferencia">Transferencia</option>
+                    <option value="Tarjeta">Tarjeta</option>
+                </select>
+            </div>
+
+            <div class="items">
+                <h3>Artículos</h3>
+                <div class="form-group">
+                    <label for="product">Producto:</label>
+                    <input type="text" id="product" value="Producto de Prueba" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Descripción:</label>
+                    <input type="text" id="description" value="Descripción de prueba">
+                </div>
+
+                <div class="form-group">
+                    <label for="qty">Cantidad:</label>
+                    <input type="number" id="qty" value="1" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="precio_unitario">Precio Unitario:</label>
+                    <input type="number" id="precio_unitario" value="100.00" step="0.01" min="0" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="nota">Nota:</label>
+                <textarea id="nota" rows="3"></textarea>
+            </div>
+
+            <button type="submit">Crear Factura</button>
+        </form>
+
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        document.getElementById('invoiceForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = {
+                fecha_emision: document.getElementById('fecha_emision').value,
+                numero_factura: document.getElementById('numero_factura').value,
+                cliente_id: parseInt(document.getElementById('cliente_id').value),
+                metodo_pago: document.getElementById('metodo_pago').value,
+                nota: document.getElementById('nota').value,
+                terminos: '',
+                registrado_pago: 0,
+                lineas: [{
+                    product: document.getElementById('product').value,
+                    description: document.getElementById('description').value,
+                    qty: parseInt(document.getElementById('qty').value),
+                    precio_unitario: parseFloat(document.getElementById('precio_unitario').value)
+                }]
+            };
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<p>Enviando datos...</p>';
+
+            try {
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Factura creada exitosamente</h3>
+                        <p>ID: ${result.id}</p>
+                        <p><a href="view_debug_create_factura.php" target="_blank">Ver log de debug</a></p>
+                        <p><a href="check_invoices.php" target="_blank">Ver todas las facturas</a></p>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `
+                        <h3>❌ Error al crear factura</h3>
+                        <p>${result.error || 'Error desconocido'}</p>
+                        ${result.debug ? `<h4>Información de debug:</h4><pre>${JSON.stringify(result.debug, null, 2)}</pre>` : ''}
+                        <p><a href="view_error_log.php" target="_blank">Ver log completo de errores</a></p>
+                        <p><a href="view_debug_create_factura.php" target="_blank">Ver log de datos recibidos</a></p>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `
+                    <h3>❌ Error de conexión</h3>
+                    <p>${error.message}</p>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

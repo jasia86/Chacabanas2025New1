@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test CORS Handler</title>
+</head>
+<body>
+    <h1>Test CORS Handler</h1>
+    <button onclick="testCORSHandler()">Test CORS Handler</button>
+    <div id="result"></div>
+
+    <script>
+        async function testCORSHandler() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>Testing CORS Handler...</p>';
+            
+            try {
+                const postData = {
+                    fecha_emision: '2025-09-09',
+                    numero_factura: 'TEST-CORS-001',
+                    nota: 'Test from CORS handler',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Test Product',
+                        description: 'Test Description',
+                        qty: 1,
+                        precio_unitario: 100,
+                        subtotal: 100
+                    }]
+                };
+                
+                console.log('Sending data:', postData);
+                
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/cors_handler.php?target=create_factura', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(postData)
+                });
+                
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+                
+                const result = await response.json();
+                console.log('Response result:', result);
+                
+                resultDiv.innerHTML += `<p>Status: ${response.status}</p>`;
+                resultDiv.innerHTML += `<p>Result: ${JSON.stringify(result, null, 2)}</p>`;
+                
+                if (response.ok && result.success) {
+                    resultDiv.innerHTML += `<p style="color: green;">✅ SUCCESS!</p>`;
+                } else {
+                    resultDiv.innerHTML += `<p style="color: red;">❌ FAILED: ${result.error}</p>`;
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML += `<p style="color: red;">❌ Error: ${error.message}</p>`;
+                console.error('Full error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

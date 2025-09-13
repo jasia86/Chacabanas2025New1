@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba: Estadísticas del Dashboard con Datos Reales</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f8f9fa; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: white; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        .warning { color: orange; }
+        pre { background: #f5f5f5; padding: 10px; border-radius: 4px; overflow-x: auto; max-height: 300px; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; border: none; border-radius: 4px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
+        .stats-preview { display: flex; flex-wrap: wrap; gap: 20px; margin: 20px 0; }
+        .stat-card {
+            flex: 1 1 250px;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-title { font-weight: bold; margin-bottom: 10px; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #007bff; }
+        .stat-desc { font-size: 12px; color: #6c757d; margin: 10px 0; }
+        .progress { background: #e9ecef; height: 6px; border-radius: 3px; margin: 10px 0; }
+        .progress-bar { background: #007bff; height: 100%; border-radius: 3px; }
+        .api-response { margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Prueba: Estadísticas del Dashboard con Datos Reales</h1>
+
+        <div class="test-section">
+            <h2>1. Verificar API de Estadísticas</h2>
+            <button class="btn-primary" onclick="testAPI()">Probar API</button>
+            <button class="btn-info" onclick="openAPI()">Ver API Directa</button>
+            <div id="api-test"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>2. Vista Previa de Estadísticas</h2>
+            <button class="btn-success" onclick="previewStats()">Vista Previa</button>
+            <div id="stats-preview"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>3. Página de Prueba del Componente</h2>
+            <button class="btn-warning" onclick="openTestPage()">Abrir Página de Prueba React</button>
+            <div id="test-page-info">
+                <p><strong>URL de prueba:</strong> <code>http://localhost:5175/test-dashboard-stats</code></p>
+                <p>Esta página muestra el componente con datos reales de tu base de datos.</p>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>4. Implementación en Dashboard Principal</h2>
+            <div id="implementation-info">
+                <p>✅ <strong>API creada:</strong> <code>/api/get_dashboard_stats.php</code></p>
+                <p>✅ <strong>Componente actualizado:</strong> <code>ProjectsStatistics.jsx</code></p>
+                <p>✅ <strong>Fallback implementado:</strong> Si la API falla, muestra datos de ejemplo</p>
+                <p>✅ <strong>Carga asíncrona:</strong> Muestra spinner mientras carga los datos</p>
+                <p>✅ <strong>Manejo de errores:</strong> Captura y maneja errores de conexión</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let apiData = null;
+
+        async function testAPI() {
+            const resultDiv = document.getElementById('api-test');
+            resultDiv.innerHTML = '<div class="info">🔄 Probando conexión con la API...</div>';
+
+            try {
+                const response = await fetch('http://localhost:80/api/get_dashboard_stats_simple.php');
+                const data = await response.json();
+
+                apiData = data;
+
+                if (data.error) {
+                    resultDiv.innerHTML = `<div class="error">❌ Error en la API: ${data.error}</div>`;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ API funcionando correctamente</div>
+                        <div class="api-response">
+                            <h4>Datos obtenidos:</h4>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error de conexión: ${error.message}</div>`;
+            }
+        }
+
+        function previewStats() {
+            const resultDiv = document.getElementById('stats-preview');
+
+            if (!apiData) {
+                resultDiv.innerHTML = '<div class="warning">⚠️ Primero prueba la API para obtener datos</div>';
+                return;
+            }
+
+            const stats = [
+                {
+                    title: 'Facturas Pendientes',
+                    value: apiData.invoices_awaiting?.count || '0',
+                    desc: 'Invoices Awaiting Payment',
+                    amount: apiData.invoices_awaiting?.amount || '$0',
+                    percentage: apiData.invoices_awaiting?.percentage || 0,
+                    color: '#007bff'
+                },
+                {
+                    title: 'Proyectos',
+                    value: apiData.projects_progress?.count || '0',
+                    desc: 'Projects In Progress',
+                    amount: `${apiData.projects_progress?.completed || 0} Completed`,
+                    percentage: apiData.projects_progress?.percentage || 0,
+                    color: '#28a745'
+                },
+                {
+                    title: 'Clientes',
+                    value: apiData.converted_leads?.count || '0',
+                    desc: 'Converted Leads',
+                    amount: `${apiData.converted_leads?.completed || 0} Active`,
+                    percentage: apiData.converted_leads?.percentage || 0,
+                    color: '#ffc107'
+                },
+                {
+                    title: 'Pagos',
+                    value: apiData.conversion_rate?.count || '0',
+                    desc: 'Conversion Rate',
+                    amount: apiData.conversion_rate?.amount || '$0',
+                    percentage: apiData.conversion_rate?.percentage || 0,
+                    color: '#dc3545'
+                }
+            ];
+
+            let html = '<div class="stats-preview">';
+
+            stats.forEach(stat => {
+                html += `
+                    <div class="stat-card">
+                        <div class="stat-title">${stat.title}</div>
+                        <div class="stat-value">${stat.value}</div>
+                        <div class="stat-desc">${stat.desc}</div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin: 10px 0;">
+                            <span style="font-size: 12px; color: #6c757d;">${stat.amount}</span>
+                            <span style="font-size: 11px; color: #6c757d;">(${stat.percentage}%)</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" style="width: ${stat.percentage}%; background-color: ${stat.color};"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            resultDiv.innerHTML = html;
+        }
+
+        function openAPI() {
+            window.open('http://localhost:80/api/get_dashboard_stats_simple.php', '_blank');
+        }
+
+        function openTestPage() {
+            window.open('http://localhost:5175/test-dashboard-stats', '_blank');
+        }
+
+        // Auto-ejecutar prueba de API al cargar
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testAPI();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

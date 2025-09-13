@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🧪 Test Simple Invoice API</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .result { margin: 15px 0; padding: 15px; border-radius: 5px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; background: #007bff; color: white; }
+        .btn-success { background: #28a745; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .form-row { display: flex; gap: 10px; }
+        .form-row > div { flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test Simple Invoice API</h1>
+        
+        <div class="info">
+            <h3>📋 Test del Nuevo Módulo de Facturación</h3>
+            <p>Este formulario prueba directamente la nueva API simplificada</p>
+        </div>
+
+        <form id="invoiceForm">
+            <div class="form-row">
+                <div>
+                    <label>Número de Factura:</label>
+                    <input type="text" id="numero_factura" value="FAC-TEST-001" required>
+                </div>
+                <div>
+                    <label>Fecha:</label>
+                    <input type="date" id="fecha_emision" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Nombre del Cliente:</label>
+                <input type="text" id="cliente_nombre" value="Cliente de Prueba" required>
+            </div>
+
+            <div class="form-row">
+                <div>
+                    <label>Email:</label>
+                    <input type="email" id="cliente_email" value="test@example.com">
+                </div>
+                <div>
+                    <label>Teléfono:</label>
+                    <input type="text" id="cliente_telefono" value="809-123-4567">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Dirección:</label>
+                <input type="text" id="cliente_direccion" value="Calle Test #123, Santo Domingo">
+            </div>
+
+            <h4>🛍️ Items</h4>
+            <div id="items-container">
+                <div class="item-row" style="display: flex; gap: 10px; margin-bottom: 10px; align-items: end;">
+                    <div style="flex: 2;">
+                        <label>Producto:</label>
+                        <input type="text" name="product" value="Producto de Prueba" required>
+                    </div>
+                    <div style="flex: 2;">
+                        <label>Descripción:</label>
+                        <input type="text" name="description" value="Descripción del producto">
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Cantidad:</label>
+                        <input type="number" name="qty" value="2" min="1" required>
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Precio:</label>
+                        <input type="number" name="price" value="100" min="0" step="0.01" required>
+                    </div>
+                    <div style="flex: 0;">
+                        <button type="button" onclick="removeItem(this)" style="background: #dc3545;">❌</button>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="button" onclick="addItem()" style="background: #6c757d;">➕ Agregar Item</button>
+
+            <div class="form-row">
+                <div>
+                    <label>Método de Pago:</label>
+                    <select id="metodo_pago">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Transferencia">Transferencia</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                    </select>
+                </div>
+                <div>
+                    <label>
+                        <input type="checkbox" id="apply_itbis" checked> Aplicar ITBIS (18%)
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="pago_inmediato"> Registrar pago inmediato
+                </label>
+            </div>
+
+            <div id="pago_section" style="display: none;">
+                <div class="form-group">
+                    <label>Monto del Pago:</label>
+                    <input type="number" id="monto_pago" min="0" step="0.01">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Nota:</label>
+                <textarea id="nota" rows="3">Factura de prueba del nuevo módulo</textarea>
+            </div>
+
+            <div style="text-align: center; margin: 20px 0;">
+                <button type="button" class="btn-success" onclick="testAPI()">🚀 Crear Factura de Prueba</button>
+                <button type="button" onclick="clearForm()">🧹 Limpiar</button>
+            </div>
+        </form>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // Inicializar fecha actual
+        document.getElementById('fecha_emision').value = new Date().toISOString().split('T')[0];
+
+        // Mostrar/ocultar sección de pago
+        document.getElementById('pago_inmediato').addEventListener('change', function() {
+            const pagoSection = document.getElementById('pago_section');
+            pagoSection.style.display = this.checked ? 'block' : 'none';
+        });
+
+        function addItem() {
+            const container = document.getElementById('items-container');
+            const newItem = document.createElement('div');
+            newItem.className = 'item-row';
+            newItem.style.cssText = 'display: flex; gap: 10px; margin-bottom: 10px; align-items: end;';
+            newItem.innerHTML = `
+                <div style="flex: 2;">
+                    <label>Producto:</label>
+                    <input type="text" name="product" required>
+                </div>
+                <div style="flex: 2;">
+                    <label>Descripción:</label>
+                    <input type="text" name="description">
+                </div>
+                <div style="flex: 1;">
+                    <label>Cantidad:</label>
+                    <input type="number" name="qty" value="1" min="1" required>
+                </div>
+                <div style="flex: 1;">
+                    <label>Precio:</label>
+                    <input type="number" name="price" value="0" min="0" step="0.01" required>
+                </div>
+                <div style="flex: 0;">
+                    <button type="button" onclick="removeItem(this)" style="background: #dc3545;">❌</button>
+                </div>
+            `;
+            container.appendChild(newItem);
+        }
+
+        function removeItem(button) {
+            const container = document.getElementById('items-container');
+            if (container.children.length > 1) {
+                button.closest('.item-row').remove();
+            } else {
+                alert('Debe tener al menos un item');
+            }
+        }
+
+        function collectItems() {
+            const items = [];
+            document.querySelectorAll('.item-row').forEach(row => {
+                const product = row.querySelector('input[name="product"]').value;
+                const description = row.querySelector('input[name="description"]').value;
+                const qty = parseInt(row.querySelector('input[name="qty"]').value) || 0;
+                const price = parseFloat(row.querySelector('input[name="price"]').value) || 0;
+                
+                if (product && qty > 0 && price >= 0) {
+                    items.push({ product, description, qty, price });
+                }
+            });
+            return items;
+        }
+
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="info">🔄 Creando factura...</div>';
+
+            try {
+                // Recopilar datos del formulario
+                const items = collectItems();
+                
+                if (items.length === 0) {
+                    throw new Error('Debe agregar al menos un item válido');
+                }
+
+                const invoiceData = {
+                    numero_factura: document.getElementById('numero_factura').value,
+                    fecha_emision: document.getElementById('fecha_emision').value,
+                    cliente_nombre: document.getElementById('cliente_nombre').value,
+                    cliente_email: document.getElementById('cliente_email').value,
+                    cliente_telefono: document.getElementById('cliente_telefono').value,
+                    cliente_direccion: document.getElementById('cliente_direccion').value,
+                    metodo_pago: document.getElementById('metodo_pago').value,
+                    apply_itbis: document.getElementById('apply_itbis').checked,
+                    pago_inmediato: document.getElementById('pago_inmediato').checked,
+                    monto_pago: document.getElementById('pago_inmediato').checked ? 
+                        parseFloat(document.getElementById('monto_pago').value) || 0 : 0,
+                    nota: document.getElementById('nota').value,
+                    terminos: 'Términos de prueba del nuevo módulo',
+                    items: items
+                };
+
+                console.log('Datos a enviar:', invoiceData);
+
+                // Enviar a la API
+                const response = await fetch('/api/simple_create_invoice.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(invoiceData)
+                });
+
+                const result = await response.json();
+                console.log('Respuesta de la API:', result);
+
+                if (response.ok && result.success) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h4>✅ ¡Factura creada exitosamente!</h4>
+                            <p><strong>ID:</strong> ${result.data.id}</p>
+                            <p><strong>Número:</strong> ${result.data.numero_factura}</p>
+                            <p><strong>Total:</strong> $${result.data.total}</p>
+                            <p><strong>Estado:</strong> ${result.data.estado}</p>
+                            <pre>${JSON.stringify(result, null, 2)}</pre>
+                        </div>
+                    `;
+                    
+                    // Generar nuevo número de factura para la próxima prueba
+                    document.getElementById('numero_factura').value = 'FAC-TEST-' + Date.now();
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h4>❌ Error al crear factura</h4>
+                            <p>${result.error || 'Error desconocido'}</p>
+                            <pre>${JSON.stringify(result, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h4>💥 Error de conexión</h4>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('invoiceForm').reset();
+            document.getElementById('fecha_emision').value = new Date().toISOString().split('T')[0];
+            document.getElementById('numero_factura').value = 'FAC-TEST-' + Date.now();
+            document.getElementById('result').innerHTML = '';
+            
+            // Mantener solo un item
+            const container = document.getElementById('items-container');
+            while (container.children.length > 1) {
+                container.removeChild(container.lastChild);
+            }
+        }
+    </script>
+</body>
+</html>

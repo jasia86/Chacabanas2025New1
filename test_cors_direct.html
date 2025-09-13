@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CORS Test</title>
+</head>
+<body>
+    <h1>CORS Test</h1>
+    <button onclick="testCORS()">Test CORS</button>
+    <div id="result"></div>
+
+    <script>
+        async function testCORS() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>Testing CORS...</p>';
+            
+            try {
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Origin': 'http://localhost:5179',
+                        'Access-Control-Request-Method': 'POST',
+                        'Access-Control-Request-Headers': 'Content-Type'
+                    }
+                });
+                
+                resultDiv.innerHTML += `<p>OPTIONS Response Status: ${response.status}</p>`;
+                
+                for (let [key, value] of response.headers) {
+                    resultDiv.innerHTML += `<p>${key}: ${value}</p>`;
+                }
+                
+                // Now test actual POST
+                const postData = {
+                    fecha_emision: '2025-09-09',
+                    numero_factura: 'TEST-001',
+                    nota: 'Test from CORS test',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Test Product',
+                        description: 'Test Description',
+                        qty: 1,
+                        precio_unitario: 100,
+                        subtotal: 100
+                    }]
+                };
+                
+                const postResponse = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(postData)
+                });
+                
+                const result = await postResponse.json();
+                resultDiv.innerHTML += `<p>POST Response Status: ${postResponse.status}</p>`;
+                resultDiv.innerHTML += `<p>POST Result: ${JSON.stringify(result)}</p>`;
+                
+            } catch (error) {
+                resultDiv.innerHTML += `<p>Error: ${error.message}</p>`;
+                console.error('Full error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

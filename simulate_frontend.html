@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación Exacta del Frontend</title>
+</head>
+<body>
+    <h1>Simulación Exacta del Frontend - Crear Factura</h1>
+    <button id="simulateFrontend">Simular Creación de Factura</button>
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('simulateFrontend').addEventListener('click', async () => {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Simulando creación de factura desde frontend...';
+
+            try {
+                // Datos simulados exactamente como los envía el frontend
+                const invoiceData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    fecha_vencimiento: null,
+                    numero_factura: 'FC-' + Date.now().toString().substr(-6),
+                    ncf: null,
+                    cliente_id: null,
+                    orden_id: null,
+                    orden_code: null,
+                    nota: 'Factura de prueba desde simulación frontend',
+                    terminos: '',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Producto de Prueba',
+                        description: 'Descripción del producto',
+                        qty: 2,
+                        precio_unitario: 500.00,
+                        subtotal: 1000.00
+                    }],
+                    pago_registrado: null
+                };
+
+                console.log('Enviando datos:', invoiceData);
+
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(invoiceData),
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+
+                const result = await response.json();
+                console.log('Response data:', result);
+
+                if (response.ok && result.success) {
+                    resultDiv.innerHTML = `
+                        <div style="color: green; padding: 10px; border: 1px solid green; margin: 10px 0;">
+                            <h3>✅ Éxito - Factura Creada</h3>
+                            <p><strong>ID de Factura:</strong> ${result.id}</p>
+                            <p><strong>Mensaje:</strong> ${result.message}</p>
+                        </div>
+                        <h4>Datos Enviados:</h4>
+                        <pre>${JSON.stringify(invoiceData, null, 2)}</pre>
+                        <h4>Respuesta del Servidor:</h4>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div style="color: red; padding: 10px; border: 1px solid red; margin: 10px 0;">
+                            <h3>❌ Error</h3>
+                            <p><strong>Status:</strong> ${response.status}</p>
+                            <p><strong>Error:</strong> ${result.error || 'Error desconocido'}</p>
+                            <p><strong>Debug:</strong> ${JSON.stringify(result.debug || {}, null, 2)}</p>
+                        </div>
+                        <h4>Datos Enviados:</h4>
+                        <pre>${JSON.stringify(invoiceData, null, 2)}</pre>
+                    `;
+                }
+
+                // Mostrar headers de respuesta
+                resultDiv.innerHTML += '<h4>Headers de Respuesta:</h4><ul>';
+                for (let [key, value] of response.headers.entries()) {
+                    resultDiv.innerHTML += `<li><strong>${key}:</strong> ${value}</li>`;
+                }
+                resultDiv.innerHTML += '</ul>';
+
+            } catch (error) {
+                console.error('Error completo:', error);
+                resultDiv.innerHTML = `
+                    <div style="color: red; padding: 10px; border: 1px solid red; margin: 10px 0;">
+                        <h3>❌ Error de Red</h3>
+                        <p><strong>Mensaje:</strong> ${error.message}</p>
+                        <p><strong>Stack:</strong> ${error.stack}</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

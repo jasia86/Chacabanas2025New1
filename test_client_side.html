@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solución CORS - Cliente Side</title>
+</head>
+<body>
+    <h1>Solución CORS - Lado Cliente</h1>
+    <p>Esta página demuestra cómo hacer solicitudes CORS desde el lado del cliente sin depender de la configuración del servidor.</p>
+
+    <button id="testClientSide">Probar Solución Cliente-Side</button>
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('testClientSide').addEventListener('click', async () => {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div style="color: blue;">Probando solución cliente-side...</div>';
+
+            try {
+                // Usar fetch con mode: 'cors' y credentials
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'POST',
+                    mode: 'cors',
+                    credentials: 'omit', // Cambiar a 'omit' para evitar problemas de credenciales
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        fecha_emision: new Date().toISOString().split('T')[0],
+                        numero_factura: 'CLIENT-' + Date.now(),
+                        cliente_id: null,
+                        orden_id: null,
+                        orden_code: null,
+                        nota: 'Prueba cliente-side',
+                        terminos: 'Pago inmediato',
+                        metodo_pago: 'Efectivo',
+                        registrado_pago: 0,
+                        lineas: [{
+                            product: 'Producto Cliente',
+                            description: 'Prueba lado cliente',
+                            qty: 1,
+                            precio_unitario: 75.00,
+                            subtotal: 75.00
+                        }]
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    resultDiv.innerHTML = `
+                        <div style="color: green; padding: 10px; border: 1px solid green; margin: 10px 0;">
+                            <h3>✅ Éxito - Cliente-Side Funcionando</h3>
+                            <p>Status: ${response.status}</p>
+                            <pre>${JSON.stringify(result, null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div style="color: red; padding: 10px; border: 1px solid red; margin: 10px 0;">
+                            <h3>❌ Error en Respuesta</h3>
+                            <p>Status: ${response.status}</p>
+                            <p>Status Text: ${response.statusText}</p>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div style="color: red; padding: 10px; border: 1px solid red; margin: 10px 0;">
+                        <h3>❌ Error de Fetch</h3>
+                        <p>${error.message}</p>
+                        <p>Esto indica que el problema CORS persiste</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

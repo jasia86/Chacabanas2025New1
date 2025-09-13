@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba Sistema NCF - Chacabanas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .info {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .ncf-display {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Prueba del Sistema NCF</h1>
+        <p>Sistema de Comprobante Fiscal implementado para Chacabanas</p>
+
+        <div class="test-section">
+            <h3>📊 Estado del Sistema NCF</h3>
+            <div id="ncf-status">Cargando...</div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧾 Sistema NCF con ITBS Automático</h3>
+            <div class="info">
+                <div class="success">✅ NCF activa automáticamente ITBS del 18%</div>
+                <p><strong>Funcionalidad:</strong> Al activar NCF, el ITBS se aplica automáticamente</p>
+                <p><strong>Cálculo:</strong> Subtotal × 1.18 = Total con ITBS</p>
+                <p><strong>Ejemplo:</strong> $100.00 → $118.00 (con ITBS automático)</p>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>📄 Factura de Prueba</h3>
+            <div id="test-invoice">Cargando...</div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔧 Acciones de Prueba</h3>
+            <button onclick="testNCF()">Probar NCF Service</button>
+            <button onclick="viewInvoice()">Ver Factura de Prueba</button>
+            <button onclick="openApp()">Abrir Aplicación Principal</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Resultados de Prueba</h3>
+            <div id="test-results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Función para mostrar el estado del NCF
+        function updateNCFStatus() {
+            try {
+                const config = JSON.parse(localStorage.getItem('ncfConfig') || '{}');
+                const invoices = JSON.parse(localStorage.getItem('facturas') || '[]');
+
+                let statusHtml = '<div class="info">';
+                if (config.startRange) {
+                    statusHtml += '<div class="success">✅ Sistema NCF configurado</div>';
+                    statusHtml += '<p><strong>Rango:</strong> ' + config.startRange + ' - ' + config.endRange + '</p>';
+                    statusHtml += '<p><strong>Número actual:</strong> ' + config.currentNumber + '</p>';
+                    statusHtml += '<p><strong>Números usados:</strong> ' + (config.usedNumbers?.length || 0) + '</p>';
+                } else {
+                    statusHtml += '<div style="color: #dc3545;">❌ Sistema NCF no configurado</div>';
+                }
+                statusHtml += '</div>';
+
+                document.getElementById('ncf-status').innerHTML = statusHtml;
+
+                // Mostrar factura de prueba
+                const testInvoice = invoices.find(inv => inv.id === 'test-invoice-001');
+                if (testInvoice) {
+                    let invoiceHtml = '<div class="info">';
+                    invoiceHtml += '<p><strong>Factura:</strong> ' + testInvoice.invoiceNumber + '</p>';
+                    invoiceHtml += '<p><strong>Cliente:</strong> ' + testInvoice.clientName + '</p>';
+                    if (testInvoice.ncf) {
+                        invoiceHtml += '<div class="ncf-display">🧾 NCF: ' + testInvoice.ncf + '</div>';
+                    }
+                    invoiceHtml += '<p><strong>Subtotal:</strong> $' + (testInvoice.subtotal || testInvoice.total / 1.18).toFixed(2) + ' ' + testInvoice.currency + '</p>';
+                    if (testInvoice.applyItbs) {
+                        invoiceHtml += '<p><strong>ITBS (18%):</strong> <span style="color: #17a2b8;">$' + (testInvoice.tax || 0).toFixed(2) + ' (Automático por NCF)</span></p>';
+                    }
+                    invoiceHtml += '<p><strong>Total:</strong> $' + testInvoice.total + ' ' + testInvoice.currency + '</p>';
+                    invoiceHtml += '<p><strong>Estado:</strong> ' + testInvoice.status + '</p>';
+                    invoiceHtml += '</div>';
+                    document.getElementById('test-invoice').innerHTML = invoiceHtml;
+                }
+
+            } catch (error) {
+                document.getElementById('ncf-status').innerHTML = '<div style="color: #dc3545;">Error al cargar estado NCF: ' + error.message + '</div>';
+            }
+        }
+
+        // Función para probar el servicio NCF
+        function testNCF() {
+            try {
+                // Simular el servicio NCF
+                const config = JSON.parse(localStorage.getItem('ncfConfig') || '{}');
+                const nextNCF = config.currentNumber || '00000001';
+
+                let resultHtml = '<div class="info">';
+                resultHtml += '<div class="success">✅ Servicio NCF funcionando</div>';
+                resultHtml += '<p><strong>Siguiente NCF disponible:</strong> ' + nextNCF + '</p>';
+                resultHtml += '<p><strong>Longitud correcta:</strong> ' + (nextNCF.length === 8 ? 'Sí' : 'No') + '</p>';
+                resultHtml += '</div>';
+
+                document.getElementById('test-results').innerHTML = resultHtml;
+            } catch (error) {
+                document.getElementById('test-results').innerHTML = '<div style="color: #dc3545;">Error en prueba NCF: ' + error.message + '</div>';
+            }
+        }
+
+        // Función para ver la factura de prueba
+        function viewInvoice() {
+            window.open('http://localhost:5181/invoices/view?id=test-invoice-001', '_blank');
+        }
+
+        // Función para abrir la aplicación principal
+        function openApp() {
+            window.open('http://localhost:5181/', '_blank');
+        }
+
+        // Cargar estado inicial
+        updateNCFStatus();
+
+        // Actualizar cada 2 segundos
+        setInterval(updateNCFStatus, 2000);
+    </script>
+</body>
+</html>

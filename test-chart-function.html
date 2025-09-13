@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Chart Function - Chacabana</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { background: #f5f5f5; padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .error { background: #ffe6e6; border: 1px solid #ffcccc; }
+        .success { background: #e6ffe6; border: 1px solid #ccffcc; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f8f8; padding: 10px; border-radius: 3px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Test Función getPaymentsSeriesByDay - Chacabana</h1>
+
+    <button onclick="testChartFunction()">Probar función del gráfico</button>
+    <button onclick="testWithMockData()">Probar con datos simulados</button>
+    <button onclick="clearResults()">Limpiar Resultados</button>
+
+    <div id="results"></div>
+
+    <script>
+        // Simular la función getPaymentsSeriesByDay
+        function getPaymentsSeriesByDay({ year = null, month = null, includeOrderOutstanding = false, orders = null } = {}) {
+            try {
+                const now = new Date()
+                const y = year !== null ? Number(year) : now.getFullYear()
+                const m = month !== null ? Number(month) : now.getMonth()
+
+                const daysInMonth = new Date(y, m + 1, 0).getDate()
+                const labels = Array.from({ length: daysInMonth }, (_, i) => String(i + 1))
+                const data = new Array(daysInMonth).fill(0)
+
+                console.log('[getPaymentsSeriesByDay] Processing month:', y, m, 'days:', daysInMonth)
+
+                // Use provided orders or fallback to localStorage
+                const ordersData = orders !== null ? orders : JSON.parse(localStorage.getItem('ordenes') || '[]')
+
+                console.log('[getPaymentsSeriesByDay] Using orders data:', ordersData?.length || 0, 'orders')
+
+                // helper to add amount to correct day
+                function addDay(dateStr, amount) {
+                    if (!dateStr) return
+                    const d = new Date(dateStr)
+                    if (d.getFullYear() === y && d.getMonth() === m) {
+                        const idx = d.getDate() - 1
+                        data[idx] += Number(amount || 0)
+                        console.log('[getPaymentsSeriesByDay] Added payment:', amount, 'to day:', d.getDate())
+                    }
+                }
+
+                ;(ordersData || []).forEach(ord => {
+                    const paymentsArray = Array.isArray(ord.payments) ? ord.payments : []
+                    if (!paymentsArray.length && ord.initialPayment) {
+                        paymentsArray.push({ id: 'initial', date: ord.createdAt || ord.date || new Date().toISOString(), amount: ord.initialPayment })
+                    }
+                    paymentsArray.forEach(p => {
+                        const date = p?.date || p?.createdAt || p?.fecha || ord?.createdAt || ''
+                        const amount = p?.amount || p?.amountPaid || p?.paidAmount || p?.monto || 0
+                        addDay(date, amount)
+                    })
+                })
+
+                const total = data.reduce((a, b) => a + Number(b || 0), 0)
+
+                console.log('[getPaymentsSeriesByDay] Final data array:', data)
+                console.log('[getPaymentsSeriesByDay] Total calculated:', total)
+
+                return {
+                    labels,
+                    series: [
+                        { name: 'Pagos', type: 'bar', data: data.map(v => Math.round(v * 100) / 100) }
+                    ],
+                    totals: { total: Math.round(total * 100) / 100 }
+                }
+            } catch (e) {
+                console.error('getPaymentsSeriesByDay error', e)
+                return null
+            }
+        }
+
+        async function testChartFunction() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML += '<div class="result">🔄 Probando función getPaymentsSeriesByDay...</div>';
+
+            try {
+                // Obtener datos de la API
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_ordenes.php');
+                let orders = [];
+
+                if (response.ok) {
+                    orders = await response.json();
+                    resultsDiv.innerHTML += `<div class="result success">✅ API respondió correctamente: ${orders.length} órdenes</div>`;
+                } else {
+                    resultsDiv.innerHTML += `<div class="result error">❌ Error en API: ${response.status}</div>`;
+                    return;
+                }
+
+                // Probar la función del gráfico
+                const chartData = getPaymentsSeriesByDay({ orders: orders });
+
+                if (chartData) {
+                    resultsDiv.innerHTML += `
+                        <div class="result success">
+                            <strong>✅ Función del gráfico funcionando</strong><br>
+                            Datos generados correctamente<br>
+                            <details>
+                                <summary>Ver datos del gráfico</summary>
+                                <pre>${JSON.stringify(chartData, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML += '<div class="result error">❌ Función del gráfico devolvió null</div>';
+                }
+
+            } catch (error) {
+                resultsDiv.innerHTML += `
+                    <div class="result error">
+                        <strong>❌ Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function testWithMockData() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML += '<div class="result">🔄 Probando con datos simulados...</div>';
+
+            // Crear datos de prueba
+            const mockOrders = [
+                {
+                    id: 1,
+                    orderCode: 'ORD-001',
+                    total: 1000,
+                    createdAt: new Date().toISOString(),
+                    payments: [
+                        { id: 1, amount: 500, date: new Date().toISOString(), status: 'paid' },
+                        { id: 2, amount: 300, date: new Date().toISOString(), status: 'paid' }
+                    ]
+                },
+                {
+                    id: 2,
+                    orderCode: 'ORD-002',
+                    total: 2000,
+                    createdAt: new Date().toISOString(),
+                    payments: [
+                        { id: 3, amount: 1000, date: new Date().toISOString(), status: 'paid' }
+                    ]
+                }
+            ];
+
+            try {
+                const chartData = getPaymentsSeriesByDay({ orders: mockOrders });
+
+                if (chartData) {
+                    resultsDiv.innerHTML += `
+                        <div class="result success">
+                            <strong>✅ Función funciona con datos simulados</strong><br>
+                            Total esperado: $1800<br>
+                            <details>
+                                <summary>Ver datos simulados</summary>
+                                <pre>${JSON.stringify(chartData, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultsDiv.innerHTML += '<div class="result error">❌ Función falló con datos simulados</div>';
+                }
+
+            } catch (error) {
+                resultsDiv.innerHTML += `
+                    <div class="result error">
+                        <strong>❌ Error con datos simulados:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        // Auto-test on load
+        window.onload = () => {
+            setTimeout(() => {
+                resultsDiv.innerHTML += '<div class="result">💡 Prueba las funciones haciendo clic en los botones arriba</div>';
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

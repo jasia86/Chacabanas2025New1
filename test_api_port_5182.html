@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test API Proxy - Puerto 5182</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .result { margin: 10px 0; padding: 10px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; background: #007bff; color: white; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Test API Proxy - Puerto 5182</h1>
+        
+        <div class="info">
+            <strong>Servidor:</strong> http://localhost:5182<br>
+            <strong>Proxy configurado:</strong> /api → http://localhost/Web%20Chacabana%202/api
+        </div>
+
+        <h3>📊 Test Dashboard Stats</h3>
+        <button onclick="testDashboardStats()">Test Dashboard Stats (Proxy)</button>
+        <button onclick="testDashboardStatsDirect()">Test Dashboard Stats (Directo)</button>
+        <div id="dashboard-result"></div>
+
+        <h3>📋 Test Get Ordenes</h3>
+        <button onclick="testGetOrdenes()">Test Get Ordenes (Proxy)</button>
+        <div id="ordenes-result"></div>
+
+        <h3>🧾 Test Create Factura</h3>
+        <button onclick="testCreateFactura()">Test Create Factura (CORS Handler)</button>
+        <div id="factura-result"></div>
+    </div>
+
+    <script>
+        async function testDashboardStats() {
+            const resultDiv = document.getElementById('dashboard-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Testing dashboard stats via proxy...</div>';
+            
+            try {
+                const response = await fetch('/api/get_dashboard_stats_simple.php');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ Dashboard Stats (Proxy) - SUCCESS</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">❌ Dashboard Stats (Proxy) - FAILED: ${response.status}</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">❌ Dashboard Stats (Proxy) - ERROR: ${error.message}</div>
+                `;
+            }
+        }
+
+        async function testDashboardStatsDirect() {
+            const resultDiv = document.getElementById('dashboard-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Testing dashboard stats direct...</div>';
+            
+            try {
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_dashboard_stats_simple.php');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ Dashboard Stats (Direct) - SUCCESS</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">❌ Dashboard Stats (Direct) - FAILED: ${response.status}</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">❌ Dashboard Stats (Direct) - ERROR: ${error.message}</div>
+                `;
+            }
+        }
+
+        async function testGetOrdenes() {
+            const resultDiv = document.getElementById('ordenes-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Testing get ordenes via proxy...</div>';
+            
+            try {
+                const response = await fetch('/api/get_ordenes.php');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ Get Ordenes (Proxy) - SUCCESS</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">❌ Get Ordenes (Proxy) - FAILED: ${response.status}</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">❌ Get Ordenes (Proxy) - ERROR: ${error.message}</div>
+                `;
+            }
+        }
+
+        async function testCreateFactura() {
+            const resultDiv = document.getElementById('factura-result');
+            resultDiv.innerHTML = '<div class="info">🔄 Testing create factura with CORS handler...</div>';
+            
+            try {
+                const testData = {
+                    fecha_emision: '2025-09-09',
+                    numero_factura: 'TEST-5182-001',
+                    nota: 'Test factura from port 5182',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Test Product',
+                        description: 'Test Description',
+                        qty: 1,
+                        precio_unitario: 100,
+                        subtotal: 100
+                    }]
+                };
+
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/cors_handler.php?target=create_factura', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData)
+                });
+
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ Create Factura (CORS Handler) - SUCCESS</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">❌ Create Factura (CORS Handler) - FAILED</div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">❌ Create Factura (CORS Handler) - ERROR: ${error.message}</div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

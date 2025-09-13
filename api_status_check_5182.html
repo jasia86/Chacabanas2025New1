@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🔍 API Status Check - Puerto 5182</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .api-test { margin: 15px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        .warning { background: #fff3cd; border-color: #ffeaa7; color: #856404; }
+        .loading { background: #f8f9fa; border-color: #dee2e6; color: #6c757d; }
+        button { padding: 8px 16px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; background: #007bff; color: white; }
+        .test-all { background: #28a745; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; max-height: 200px; overflow-y: auto; }
+        .api-count { font-weight: bold; font-size: 18px; color: #007bff; }
+        .summary { padding: 15px; margin: 10px 0; border-radius: 5px; background: #e9ecef; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 API Status Check - Puerto 5182</h1>
+        
+        <div class="summary">
+            <h3>📊 Resumen</h3>
+            <div>Servidor: <strong>http://localhost:5182</strong></div>
+            <div>Proxy configurado: <strong>/api → http://localhost/Web%20Chacabana%202/api</strong></div>
+            <div>APIs exitosas: <span id="success-count" class="api-count">0</span></div>
+            <div>APIs fallidas: <span id="error-count" class="api-count">0</span></div>
+        </div>
+
+        <button class="test-all" onclick="testAllAPIs()">🚀 Probar Todas las APIs</button>
+        <button onclick="clearResults()">🧹 Limpiar Resultados</button>
+
+        <div id="api-tests">
+            <!-- Los tests se generarán dinámicamente -->
+        </div>
+    </div>
+
+    <script>
+        // Lista de APIs importantes para probar
+        const apiTests = [
+            {
+                name: 'Dashboard Stats',
+                url: '/api/get_dashboard_stats_simple.php',
+                method: 'GET',
+                description: 'Estadísticas del dashboard principal'
+            },
+            {
+                name: 'Get Ordenes',
+                url: '/api/get_ordenes.php',
+                method: 'GET',
+                description: 'Lista de todas las órdenes'
+            },
+            {
+                name: 'Get Facturas',
+                url: '/api/get_facturas.php',
+                method: 'GET',
+                description: 'Lista de todas las facturas'
+            },
+            {
+                name: 'Get Pagos',
+                url: '/api/get_pagos.php',
+                method: 'GET',
+                description: 'Lista de todos los pagos'
+            },
+            {
+                name: 'Get Clients',
+                url: '/api/get_clients.php',
+                method: 'GET',
+                description: 'Lista de todos los clientes'
+            },
+            {
+                name: 'Total Products Sold',
+                url: '/api/get_total_products_sold.php',
+                method: 'GET',
+                description: 'Total de productos vendidos'
+            }
+        ];
+
+        let successCount = 0;
+        let errorCount = 0;
+
+        function updateCounts() {
+            document.getElementById('success-count').textContent = successCount;
+            document.getElementById('error-count').textContent = errorCount;
+        }
+
+        function createTestElement(test, index) {
+            return `
+                <div class="api-test loading" id="test-${index}">
+                    <h4>${test.name}</h4>
+                    <p><strong>URL:</strong> ${test.url}</p>
+                    <p><strong>Descripción:</strong> ${test.description}</p>
+                    <div id="result-${index}">
+                        <div class="info">⏳ Esperando test...</div>
+                    </div>
+                    <button onclick="testSingleAPI(${index})">🔄 Probar</button>
+                </div>
+            `;
+        }
+
+        function initializeTests() {
+            const container = document.getElementById('api-tests');
+            container.innerHTML = apiTests.map((test, index) => createTestElement(test, index)).join('');
+        }
+
+        async function testSingleAPI(index) {
+            const test = apiTests[index];
+            const testElement = document.getElementById(`test-${index}`);
+            const resultElement = document.getElementById(`result-${index}`);
+            
+            testElement.className = 'api-test loading';
+            resultElement.innerHTML = '<div class="info">🔄 Probando API...</div>';
+
+            try {
+                const startTime = Date.now();
+                const response = await fetch(test.url, {
+                    method: test.method
+                });
+                const endTime = Date.now();
+                const responseTime = endTime - startTime;
+
+                let data;
+                try {
+                    data = await response.json();
+                } catch (e) {
+                    data = await response.text();
+                }
+
+                if (response.ok) {
+                    testElement.className = 'api-test success';
+                    resultElement.innerHTML = `
+                        <div class="success">✅ SUCCESS (${responseTime}ms)</div>
+                        <div><strong>Status:</strong> ${response.status} ${response.statusText}</div>
+                        <div><strong>Response:</strong></div>
+                        <pre>${typeof data === 'object' ? JSON.stringify(data, null, 2) : data}</pre>
+                    `;
+                    successCount++;
+                } else {
+                    testElement.className = 'api-test error';
+                    resultElement.innerHTML = `
+                        <div class="error">❌ FAILED (${responseTime}ms)</div>
+                        <div><strong>Status:</strong> ${response.status} ${response.statusText}</div>
+                        <div><strong>Response:</strong></div>
+                        <pre>${typeof data === 'object' ? JSON.stringify(data, null, 2) : data}</pre>
+                    `;
+                    errorCount++;
+                }
+            } catch (error) {
+                testElement.className = 'api-test error';
+                resultElement.innerHTML = `
+                    <div class="error">❌ ERROR</div>
+                    <div><strong>Message:</strong> ${error.message}</div>
+                    <div>Esto podría indicar un problema de conexión o CORS</div>
+                `;
+                errorCount++;
+            }
+
+            updateCounts();
+        }
+
+        async function testAllAPIs() {
+            successCount = 0;
+            errorCount = 0;
+            updateCounts();
+
+            for (let i = 0; i < apiTests.length; i++) {
+                await testSingleAPI(i);
+                // Pequeña pausa para no sobrecargar el servidor
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+
+            // Mostrar resumen final
+            const totalTests = apiTests.length;
+            const successRate = Math.round((successCount / totalTests) * 100);
+            
+            alert(`🎯 Pruebas completadas!\n\n✅ Exitosas: ${successCount}/${totalTests}\n❌ Fallidas: ${errorCount}/${totalTests}\n📊 Tasa de éxito: ${successRate}%`);
+        }
+
+        function clearResults() {
+            successCount = 0;
+            errorCount = 0;
+            updateCounts();
+            initializeTests();
+        }
+
+        // Inicializar cuando se carga la página
+        window.addEventListener('load', () => {
+            initializeTests();
+        });
+    </script>
+</body>
+</html>

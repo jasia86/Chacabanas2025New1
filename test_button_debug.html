@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Button Functionality</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-test { background: #28a745; color: white; }
+        .log { background: #f8f9fa; border: 1px solid #dee2e6; padding: 10px; margin: 10px 0; border-radius: 4px; max-height: 300px; overflow-y: auto; }
+        pre { margin: 0; font-size: 12px; }
+        input, select { padding: 5px; margin: 5px; border: 1px solid #ccc; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Debug: Guardar Factura Button</h1>
+        
+        <div class="test-section info">
+            <h3>📋 Test Environment Status</h3>
+            <p><strong>Current URL:</strong> <span id="currentUrl"></span></p>
+            <p><strong>User Agent:</strong> <span id="userAgent"></span></p>
+            <p><strong>Timestamp:</strong> <span id="timestamp"></span></p>
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 Button Event Test</h3>
+            <p>Testing basic button click functionality:</p>
+            
+            <!-- Simple button test -->
+            <button class="btn-test" onclick="testSimpleClick()">Test Simple Click</button>
+            <button class="btn-test" onclick="testAsyncClick()">Test Async Click</button>
+            <button class="btn-test" onclick="testFormSubmit()">Test Form Submit</button>
+            
+            <div class="log">
+                <pre id="buttonLog">Button test results will appear here...</pre>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🌐 API Connectivity Test</h3>
+            
+            <!-- API test form -->
+            <div>
+                <input type="text" id="testInvoiceNumber" placeholder="Invoice Number" value="TEST-001">
+                <input type="text" id="testClientName" placeholder="Client Name" value="Test Client">
+                <input type="number" id="testAmount" placeholder="Amount" value="100">
+                <button class="btn-primary" onclick="testAPICall()">Test API Call</button>
+            </div>
+            
+            <div class="log">
+                <pre id="apiLog">API test results will appear here...</pre>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔍 Simulated Guardar Factura</h3>
+            <p>This simulates the exact same function call as the React component:</p>
+            
+            <button class="btn-primary" onclick="simulateGuardarFactura()" style="font-size: 16px; padding: 15px 30px;">
+                🧾 Simular Guardar Factura
+            </button>
+            
+            <div class="log">
+                <pre id="simulationLog">Simulation results will appear here...</pre>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🐛 Browser Console Monitor</h3>
+            <p>Capturing any console errors or warnings:</p>
+            <button class="btn-test" onclick="checkConsoleErrors()">Check Console</button>
+            <button class="btn-test" onclick="clearLogs()">Clear All Logs</button>
+            
+            <div class="log">
+                <pre id="consoleLog">Console monitoring active...</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize page
+        document.getElementById('currentUrl').textContent = window.location.href;
+        document.getElementById('userAgent').textContent = navigator.userAgent;
+        document.getElementById('timestamp').textContent = new Date().toLocaleString();
+
+        // Log function
+        function log(elementId, message) {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            element.textContent += `[${timestamp}] ${message}\n`;
+            element.scrollTop = element.scrollHeight;
+        }
+
+        // Test simple button functionality
+        function testSimpleClick() {
+            log('buttonLog', '✅ Simple click test - PASSED');
+        }
+
+        // Test async button functionality
+        async function testAsyncClick() {
+            try {
+                log('buttonLog', '⏳ Starting async test...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                log('buttonLog', '✅ Async click test - PASSED');
+            } catch (error) {
+                log('buttonLog', `❌ Async click test - FAILED: ${error.message}`);
+            }
+        }
+
+        // Test form submit simulation
+        function testFormSubmit() {
+            try {
+                log('buttonLog', '⏳ Testing form submit simulation...');
+                
+                // Simulate validation
+                if (!document.getElementById('testClientName').value) {
+                    throw new Error('Client name required');
+                }
+                
+                log('buttonLog', '✅ Form submit test - PASSED');
+            } catch (error) {
+                log('buttonLog', `❌ Form submit test - FAILED: ${error.message}`);
+            }
+        }
+
+        // Test API call
+        async function testAPICall() {
+            try {
+                log('apiLog', '⏳ Testing API connectivity...');
+                
+                const testData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    numero_factura: document.getElementById('testInvoiceNumber').value,
+                    cliente_id: null,
+                    orden_id: null,
+                    nota: 'Test invoice from debug tool',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Test Product',
+                        description: 'Test Description',
+                        qty: 1,
+                        precio_unitario: parseFloat(document.getElementById('testAmount').value),
+                        subtotal: parseFloat(document.getElementById('testAmount').value)
+                    }]
+                };
+
+                log('apiLog', `📤 Sending data: ${JSON.stringify(testData, null, 2)}`);
+                
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData),
+                });
+
+                log('apiLog', `📈 Response status: ${response.status} ${response.statusText}`);
+                
+                const result = await response.json();
+                log('apiLog', `📥 Response data: ${JSON.stringify(result, null, 2)}`);
+                
+                if (response.ok && result.success) {
+                    log('apiLog', '✅ API call - PASSED');
+                } else {
+                    log('apiLog', `❌ API call - FAILED: ${result.error || 'Unknown error'}`);
+                }
+                
+            } catch (error) {
+                log('apiLog', `❌ API call - ERROR: ${error.message}`);
+                
+                if (error.message.includes('CORS')) {
+                    log('apiLog', '🚨 CORS Error detected - this might be the issue!');
+                }
+                if (error.message.includes('NetworkError')) {
+                    log('apiLog', '🚨 Network Error - check if server is running');
+                }
+            }
+        }
+
+        // Simulate the exact Guardar Factura function
+        async function simulateGuardarFactura() {
+            try {
+                log('simulationLog', '🎬 Starting Guardar Factura simulation...');
+                
+                // Mock data similar to what React component would have
+                const mockData = {
+                    clientName: document.getElementById('testClientName').value || 'Test Client',
+                    invoiceNumber: document.getElementById('testInvoiceNumber').value || 'TEST-001',
+                    items: [{
+                        product: 'Test Product',
+                        description: 'Test Description', 
+                        qty: 1,
+                        price: parseFloat(document.getElementById('testAmount').value) || 100
+                    }],
+                    paymentMethod: 'Efectivo',
+                    total: parseFloat(document.getElementById('testAmount').value) || 100
+                };
+
+                log('simulationLog', '🔍 Validating data...');
+                
+                // Validation checks (same as React component)
+                if (!mockData.clientName) {
+                    throw new Error('Cliente requerido');
+                }
+                if (!mockData.items || !mockData.items.some(it => Number(it.price) > 0)) {
+                    throw new Error('Agrega al menos un item con precio mayor a 0');
+                }
+                
+                log('simulationLog', '✅ Validation passed');
+                
+                // Prepare invoice data (same structure as React component)
+                const invoiceData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    fecha_vencimiento: null,
+                    numero_factura: mockData.invoiceNumber,
+                    ncf: null,
+                    cliente_id: null,
+                    orden_id: null,
+                    orden_code: null,
+                    nota: 'Test invoice from simulation',
+                    terminos: 'Términos y condiciones estándar',
+                    metodo_pago: mockData.paymentMethod,
+                    registrado_pago: 0,
+                    lineas: mockData.items.map(item => ({
+                        product: item.product || '',
+                        description: item.description || '',
+                        qty: Number(item.qty) || 0,
+                        precio_unitario: Number(item.price) || 0,
+                        subtotal: (Number(item.qty) || 0) * (Number(item.price) || 0)
+                    })),
+                    pago_registrado: null
+                };
+
+                log('simulationLog', '📤 Sending API request...');
+                log('simulationLog', `Data: ${JSON.stringify(invoiceData, null, 2)}`);
+                
+                // Make the same API call as React component
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/create_factura.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(invoiceData),
+                });
+
+                const result = await response.json();
+                
+                log('simulationLog', `📈 Response: ${response.status} ${response.statusText}`);
+                log('simulationLog', `📥 Result: ${JSON.stringify(result, null, 2)}`);
+
+                if (response.ok && result.success) {
+                    log('simulationLog', '🎉 SUCCESS! Simulation completed successfully');
+                    log('simulationLog', '✅ The API is working correctly');
+                    log('simulationLog', '❗ Issue is likely in the React component event handling');
+                } else {
+                    log('simulationLog', `❌ API Error: ${result.error || 'Unknown error'}`);
+                }
+
+            } catch (error) {
+                log('simulationLog', `💥 SIMULATION ERROR: ${error.message}`);
+                log('simulationLog', `Stack: ${error.stack}`);
+                
+                if (error.message.includes('fetch')) {
+                    log('simulationLog', '🚨 Network/CORS issue detected');
+                }
+            }
+        }
+
+        // Monitor console errors
+        function checkConsoleErrors() {
+            log('consoleLog', '🔍 Checking for console errors...');
+            
+            // Check if there are any stored console errors
+            if (window.consoleErrors && window.consoleErrors.length > 0) {
+                log('consoleLog', `Found ${window.consoleErrors.length} console errors:`);
+                window.consoleErrors.forEach((error, index) => {
+                    log('consoleLog', `${index + 1}. ${error}`);
+                });
+            } else {
+                log('consoleLog', '✅ No console errors found');
+            }
+        }
+
+        // Clear all logs
+        function clearLogs() {
+            ['buttonLog', 'apiLog', 'simulationLog', 'consoleLog'].forEach(id => {
+                document.getElementById(id).textContent = `${id.replace('Log', '')} logs cleared...\n`;
+            });
+        }
+
+        // Capture console errors
+        window.consoleErrors = [];
+        const originalConsoleError = console.error;
+        console.error = function(...args) {
+            window.consoleErrors.push(args.join(' '));
+            originalConsoleError.apply(console, args);
+        };
+
+        // Log page load completion
+        window.addEventListener('load', function() {
+            log('consoleLog', '✅ Page loaded successfully');
+        });
+
+        // Test on page load
+        setTimeout(() => {
+            log('buttonLog', '🚀 Button debug tool ready');
+            log('apiLog', '🌐 API test ready');
+            log('simulationLog', '🎭 Simulation ready');
+        }, 100);
+    </script>
+</body>
+</html>

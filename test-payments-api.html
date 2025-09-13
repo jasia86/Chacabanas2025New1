@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba API Pagos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .result { background: #f5f5f5; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .error { background: #ffe6e6; border: 1px solid #ffcccc; }
+        .success { background: #e6ffe6; border: 1px solid #ccffcc; }
+        pre { white-space: pre-wrap; word-wrap: break-word; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Prueba API de Pagos</h1>
+        <button onclick="testAPI()">Probar API get_ordenes.php</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="result">Cargando...</div>';
+
+            try {
+                const response = await fetch('http://localhost/Web%20Chacabana%202/api/get_ordenes.php');
+                const data = await response.json();
+
+                let html = '<div class="result success">';
+                html += '<h3>Respuesta exitosa:</h3>';
+                html += '<p><strong>Status:</strong> ' + response.status + '</p>';
+                html += '<p><strong>Órdenes encontradas:</strong> ' + (data ? data.length : 0) + '</p>';
+
+                if (data && data.length > 0) {
+                    html += '<h4>Primeras 2 órdenes:</h4>';
+                    for (let i = 0; i < Math.min(2, data.length); i++) {
+                        const order = data[i];
+                        html += '<div style="margin: 10px 0; padding: 10px; background: white; border-radius: 3px;">';
+                        html += '<strong>ID:</strong> ' + (order.id || 'N/A') + '<br>';
+                        html += '<strong>Código:</strong> ' + (order.orderCode || order.orderNumber || 'N/A') + '<br>';
+                        html += '<strong>Total:</strong> $' + (order.total || order.totalAmount || 0) + '<br>';
+                        html += '<strong>Fecha:</strong> ' + (order.createdAt || order.date || 'N/A') + '<br>';
+
+                        if (order.payments && Array.isArray(order.payments)) {
+                            html += '<strong>Pagos:</strong> ' + order.payments.length + '<br>';
+                            if (order.payments.length > 0) {
+                                html += '<ul>';
+                                order.payments.forEach(p => {
+                                    html += '<li>$' + (p.amount || p.amountPaid || 0) + ' - ' + (p.date || p.createdAt || 'Sin fecha') + '</li>';
+                                });
+                                html += '</ul>';
+                            }
+                        } else {
+                            html += '<strong>Pagos:</strong> No hay pagos<br>';
+                        }
+
+                        html += '</div>';
+                    }
+                }
+
+                html += '</div>';
+                resultDiv.innerHTML = html;
+
+            } catch (error) {
+                resultDiv.innerHTML = '<div class="result error"><h3>Error:</h3><pre>' + error.message + '</pre></div>';
+            }
+        }
+    </script>
+</body>
+</html></content>
+<parameter name="filePath">c:\xampp\htdocs\Web Chacabana 2\test-payments-api.html

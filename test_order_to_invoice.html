@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba - Crear Factura desde Orden</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 20px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background-color: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Prueba - Crear Factura desde Orden</h1>
+
+    <div>
+        <button id="testGetOrder">1. Obtener Datos de Orden</button>
+        <button id="testCreateInvoice">2. Crear Factura</button>
+        <button id="testCreatePayment">3. Crear Pago</button>
+        <button id="testFullFlow">4. Flujo Completo</button>
+    </div>
+
+    <div id="result"></div>
+
+    <script>
+        const API_BASE = 'http://localhost/Web%20Chacabana%202/api';
+        const ORDER_ID = 'OR-00006'; // Cambia esto por un ID de orden válido
+
+        let orderData = null;
+
+        function showResult(type, title, content) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML += `
+                <div class="result ${type}">
+                    <h3>${title}</h3>
+                    <pre>${typeof content === 'string' ? content : JSON.stringify(content, null, 2)}</pre>
+                </div>
+            `;
+        }
+
+        // 1. Obtener datos de orden
+        document.getElementById('testGetOrder').addEventListener('click', async () => {
+            try {
+                showResult('info', 'Obteniendo datos de orden...', 'Cargando...');
+
+                const response = await fetch(`${API_BASE}/get_orden.php?id=${ORDER_ID}`);
+                const data = await response.json();
+
+                if (response.ok) {
+                    orderData = data;
+                    showResult('success', '✅ Datos de Orden Obtenidos', data);
+                } else {
+                    showResult('error', '❌ Error al obtener orden', data);
+                }
+            } catch (error) {
+                showResult('error', '❌ Error de conexión', error.message);
+            }
+        });
+
+        // 2. Crear factura
+        document.getElementById('testCreateInvoice').addEventListener('click', async () => {
+            if (!orderData) {
+                showResult('error', '❌ Error', 'Primero obtén los datos de la orden');
+                return;
+            }
+
+            try {
+                showResult('info', 'Creando factura...', 'Procesando...');
+
+                const invoiceData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    numero_factura: 'FC-' + Date.now().toString().substr(-6),
+                    cliente_id: orderData.clientId,
+                    orden_id: orderData.id,
+                    orden_code: orderData.orderCode,
+                    nota: `Factura generada desde orden ${orderData.orderCode}`,
+                    terminos: 'Pago inmediato',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: orderData.products.map(product => ({
+                        product: product.productType || 'Producto',
+                        description: product.description || '',
+                        qty: Number(product.qty) || 1,
+                        precio_unitario: Number(product.unitPrice) || 0
+                    }))
+                };
+
+                console.log('Enviando datos de factura:', invoiceData);
+
+                const response = await fetch(`${API_BASE}/cors_proxy.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(invoiceData),
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showResult('success', '✅ Factura Creada', result);
+                } else {
+                    showResult('error', '❌ Error al crear factura', result);
+                }
+            } catch (error) {
+                showResult('error', '❌ Error de conexión', error.message);
+            }
+        });
+
+        // 3. Crear pago
+        document.getElementById('testCreatePayment').addEventListener('click', async () => {
+            if (!orderData) {
+                showResult('error', '❌ Error', 'Primero obtén los datos de la orden');
+                return;
+            }
+
+            try {
+                showResult('info', 'Creando pago...', 'Procesando...');
+
+                const paymentData = {
+                    orden_id: orderData.id,
+                    amount: 1000, // Monto de prueba
+                    paymentMethod: 'efectivo',
+                    paymentDate: new Date().toISOString().split('T')[0],
+                    notes: 'Pago de prueba desde simulación'
+                };
+
+                console.log('Enviando datos de pago:', paymentData);
+
+                const response = await fetch(`${API_BASE}/cors_proxy.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(paymentData),
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showResult('success', '✅ Pago Creado', result);
+                } else {
+                    showResult('error', '❌ Error al crear pago', result);
+                }
+            } catch (error) {
+                showResult('error', '❌ Error de conexión', error.message);
+            }
+        });
+
+        // 4. Flujo completo
+        document.getElementById('testFullFlow').addEventListener('click', async () => {
+            showResult('info', '🚀 Iniciando Flujo Completo', 'Obteniendo orden → Creando factura → Registrando pago');
+
+            try {
+                // Paso 1: Obtener orden
+                const orderResponse = await fetch(`${API_BASE}/get_orden.php?id=${ORDER_ID}`);
+                const order = await orderResponse.json();
+
+                if (!orderResponse.ok) {
+                    showResult('error', '❌ Error en Paso 1', order);
+                    return;
+                }
+
+                showResult('success', '✅ Paso 1 - Orden obtenida', order);
+
+                // Paso 2: Crear factura
+                const invoiceData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    numero_factura: 'FC-' + Date.now().toString().substr(-6),
+                    cliente_id: order.clientId,
+                    orden_id: order.id,
+                    orden_code: order.orderCode,
+                    nota: `Factura generada desde orden ${order.orderCode}`,
+                    terminos: 'Pago inmediato',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: order.products.map(product => ({
+                        product: product.productType || 'Producto',
+                        description: product.description || '',
+                        qty: Number(product.qty) || 1,
+                        precio_unitario: Number(product.unitPrice) || 0
+                    }))
+                };
+
+                const invoiceResponse = await fetch(`${API_BASE}/cors_proxy.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(invoiceData),
+                });
+
+                const invoiceResult = await invoiceResponse.json();
+
+                if (!invoiceResponse.ok || !invoiceResult.success) {
+                    showResult('error', '❌ Error en Paso 2', invoiceResult);
+                    return;
+                }
+
+                showResult('success', '✅ Paso 2 - Factura creada', invoiceResult);
+
+                // Paso 3: Crear pago
+                const paymentData = {
+                    orden_id: order.id,
+                    amount: 500, // Pago parcial de prueba
+                    paymentMethod: 'efectivo',
+                    paymentDate: new Date().toISOString().split('T')[0],
+                    notes: 'Pago parcial de prueba'
+                };
+
+                const paymentResponse = await fetch(`${API_BASE}/cors_proxy.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(paymentData),
+                });
+
+                const paymentResult = await paymentResponse.json();
+
+                if (paymentResponse.ok && paymentResult.success) {
+                    showResult('success', '✅ Paso 3 - Pago registrado', paymentResult);
+                    showResult('success', '🎉 Flujo Completo Exitoso', 'Orden → Factura → Pago completado correctamente');
+                } else {
+                    showResult('error', '❌ Error en Paso 3', paymentResult);
+                }
+
+            } catch (error) {
+                showResult('error', '❌ Error en Flujo Completo', error.message);
+            }
+        });
+
+        // Limpiar resultados
+        function clearResults() {
+            document.getElementById('result').innerHTML = '';
+        }
+
+        // Agregar botón de limpiar
+        const clearButton = document.createElement('button');
+        clearButton.textContent = 'Limpiar Resultados';
+        clearButton.onclick = clearResults;
+        document.querySelector('div').appendChild(clearButton);
+    </script>
+</body>
+</html>

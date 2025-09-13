@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba CORS Completa - localhost:5179</title>
+</head>
+<body>
+    <h1>Prueba CORS desde localhost:5179</h1>
+    <button id="testCors">Probar CORS</button>
+    <button id="testOptions">Probar OPTIONS</button>
+    <div id="result"></div>
+
+    <script>
+        const API_URL = 'http://localhost/Web%20Chacabana%202/api/create_factura.php';
+
+        document.getElementById('testCors').addEventListener('click', async () => {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Probando CORS...';
+
+            try {
+                const testData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    numero_factura: 'CORS-TEST-' + Date.now(),
+                    cliente_id: null,
+                    nota: 'Prueba CORS desde localhost:5179',
+                    terminos: 'Pago inmediato',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Producto CORS Test',
+                        description: 'Test desde localhost:5179',
+                        qty: 1,
+                        precio_unitario: 150.00
+                    }]
+                };
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData),
+                });
+
+                const result = await response.json();
+
+                resultDiv.innerHTML = `
+                    <h3>Resultado:</h3>
+                    <p><strong>Status:</strong> ${response.status}</p>
+                    <p><strong>OK:</strong> ${response.ok}</p>
+                    <p><strong>Response:</strong> ${JSON.stringify(result, null, 2)}</p>
+                    <h3>Headers de Respuesta:</h3>
+                `;
+
+                for (let [key, value] of response.headers.entries()) {
+                    resultDiv.innerHTML += `<p><strong>${key}:</strong> ${value}</p>`;
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red;"><strong>Error:</strong> ${error.message}</p>`;
+                console.error('Error completo:', error);
+            }
+        });
+
+        document.getElementById('testOptions').addEventListener('click', async () => {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Probando OPTIONS...';
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                resultDiv.innerHTML = `
+                    <h3>OPTIONS Response:</h3>
+                    <p><strong>Status:</strong> ${response.status}</p>
+                    <p><strong>OK:</strong> ${response.ok}</p>
+                    <h3>Headers de Respuesta:</h3>
+                `;
+
+                for (let [key, value] of response.headers.entries()) {
+                    resultDiv.innerHTML += `<p><strong>${key}:</strong> ${value}</p>`;
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red;"><strong>Error OPTIONS:</strong> ${error.message}</p>`;
+                console.error('Error OPTIONS:', error);
+            }
+        });
+    </script>
+</body>
+</html>

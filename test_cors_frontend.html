@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba CORS - Simulación Frontend</title>
+</head>
+<body>
+    <h1>Prueba CORS - Simulación Exacta del Frontend</h1>
+    <button id="testCors">Probar CORS con cors_proxy.php</button>
+    <button id="testDirect">Probar API Directa</button>
+    <div id="result"></div>
+
+    <script>
+        const API_URL = 'http://localhost/Web%20Chacabana%202/api/create_factura.php';
+        const DIRECT_URL = 'http://localhost/Web%20Chacabana%202/api/create_factura.php';
+
+        function showResult(type, title, content) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML += `
+                <div style="margin: 10px 0; padding: 10px; border-radius: 5px; background-color: ${type === 'success' ? '#d4edda' : type === 'error' ? '#f8d7da' : '#d1ecf1'}; border: 1px solid ${type === 'success' ? '#c3e6cb' : type === 'error' ? '#f5c6cb' : '#bee5eb'};">
+                    <h3>${title}</h3>
+                    <pre style="white-space: pre-wrap;">${typeof content === 'string' ? content : JSON.stringify(content, null, 2)}</pre>
+                </div>
+            `;
+        }
+
+        document.getElementById('testCors').addEventListener('click', async () => {
+            document.getElementById('result').innerHTML = '';
+            showResult('info', 'Probando CORS con cors_proxy.php...', 'Iniciando prueba...');
+
+            try {
+                // Datos de prueba similares a los que envía el frontend
+                const testData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    numero_factura: 'TEST-' + Date.now(),
+                    cliente_id: null,
+                    orden_id: null,
+                    orden_code: null,
+                    nota: 'Prueba CORS desde simulación frontend',
+                    terminos: 'Pago inmediato',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Producto de Prueba',
+                        description: 'Descripción de prueba',
+                        qty: 1,
+                        precio_unitario: 100.00,
+                        subtotal: 100.00
+                    }]
+                };
+
+                console.log('Enviando datos de prueba:', testData);
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData),
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+
+                const result = await response.json();
+                console.log('Response data:', result);
+
+                if (response.ok && result.success) {
+                    showResult('success', '✅ CORS Funcionando - Factura Creada', result);
+                } else {
+                    showResult('error', '❌ Error en la Respuesta', {
+                        status: response.status,
+                        result: result,
+                        headers: Object.fromEntries(response.headers.entries())
+                    });
+                }
+
+            } catch (error) {
+                console.error('Error completo:', error);
+                showResult('error', '❌ Error de Fetch', {
+                    message: error.message,
+                    stack: error.stack
+                });
+            }
+        });
+
+        document.getElementById('testDirect').addEventListener('click', async () => {
+            document.getElementById('result').innerHTML = '';
+            showResult('info', 'Probando API Directa...', 'Iniciando prueba...');
+
+            try {
+                const testData = {
+                    fecha_emision: new Date().toISOString().split('T')[0],
+                    numero_factura: 'DIRECT-' + Date.now(),
+                    cliente_id: null,
+                    orden_id: null,
+                    orden_code: null,
+                    nota: 'Prueba directa sin proxy',
+                    terminos: 'Pago inmediato',
+                    metodo_pago: 'Efectivo',
+                    registrado_pago: 0,
+                    lineas: [{
+                        product: 'Producto Directo',
+                        description: 'Prueba sin proxy',
+                        qty: 1,
+                        precio_unitario: 50.00,
+                        subtotal: 50.00
+                    }]
+                };
+
+                const response = await fetch(DIRECT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(testData),
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showResult('success', '✅ API Directa Funcionando', result);
+                } else {
+                    showResult('error', '❌ Error en API Directa', {
+                        status: response.status,
+                        result: result
+                    });
+                }
+
+            } catch (error) {
+                showResult('error', '❌ Error de Fetch en API Directa', error.message);
+            }
+        });
+    </script>
+</body>
+</html>
